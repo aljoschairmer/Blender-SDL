@@ -12,6 +12,10 @@ OUTDIR = sys.argv[1]; RF = sys.argv[2]
 A4W, A4H = 210, 297; M = 10
 COLS = {'navy': NAVY, 'blue': BLUE, 'win': WIN, 'black': BLACK}
 SPARE = {'registration N8421B', 'nacelle Lake 250', 'wing float stripe', 'aft window', 'cheatline end tab'}
+def opt(fmt, *labels):
+    """'fmt' with the ids filled in, or '' when no such sticker exists."""
+    q = ids(*labels); return fmt % q if q else ''
+
 def ids(*labels):
     """'L4/R4' style id list for the given sticker names (both sides)."""
     out = []
@@ -115,8 +119,8 @@ txt = [
  ('', 'Best: print & cut on CLEAR glossy sticker foil (inkjet or laser), cutter reads the "CutContour" path (Silhouette, Cricut, Brother ScanNCut, or any sign shop).'),
  ('', 'Alternative: print on CLEAR waterslide decal paper, seal with clear varnish, cut along the magenta line by hand, soak and slide on.'),
  ('', 'White is not printed: the white model shows through the clear film. Print at 100 %, check the 50 mm bar and the 10 mm square.'),
- ('', 'Order: bow strip (' + ids('bow strip') + ', left and right half meet on the centre line) -> windows (' + ids('windshield', 'side window', 'aft window') + ') -> cheatline front (' + ids('cheatline front + RENEGADE') + ') -> cheatline rear (' + ids('cheatline rear') + ')'),
- ('', '-> lower rear strip (' + ids('cheatline lower rear') + ') -> registration (' + ids('registration N8421B') + ') -> fin stripes (' + ids('fin stripe upper', 'fin stripe lower') + ') -> nacelle (' + ids('nacelle Lake 250') + ') -> floats (' + ids('wing float stripe') + ').'),
+ ('', 'Order: bow strip (' + ids('bow strip') + ', left and right half meet on the centre line) -> windows (' + ids('windshield', 'side window', 'aft window') + ') -> cheatline front (' + ids('cheatline front + RENEGADE') + ') -> cheatline rear (' + ids('cheatline rear') + ')' + opt(' -> lower rear strip (%s)', 'cheatline lower rear')),
+ ('', '-> registration (' + ids('registration N8421B') + ') -> fin stripes (' + ids('fin stripe upper', 'fin stripe lower') + ') -> nacelle (' + ids('nacelle Lake 250') + ') -> floats (' + ids('wing float stripe') + ').'),
  ('', 'Glue wings and stand first. Front and rear cheatline parts butt together. Windshield (' + ids('windshield') + ') wraps over the roof to the centre line (~3 % stretch).'),
  ('', 'Use tweezers and a soft cloth. Nacelle sticker (' + ids('nacelle Lake 250') + ') sits on a doubly curved surface (~5 % stretch): warm gently with a hair dryer and press on.'),
  ('', 'Engraved panel lines: the film bridges them; press the film into the line with a toothpick if you want it to show.'),
@@ -125,7 +129,7 @@ txt = [
  ('', 'Am besten: Print & Cut auf KLARER, glaenzender Aufkleberfolie; der Plotter schneidet entlang "CutContour" (Silhouette, Cricut, ScanNCut, Werbetechnik).'),
  ('', 'Alternative: auf KLARES Wasserschiebebild-Papier drucken, mit Klarlack versiegeln, an der Magenta-Linie ausschneiden, einweichen, aufschieben.'),
  ('', 'Weiss wird nicht gedruckt: das weisse Modell scheint durch die klare Folie. Mit 100 % drucken, 50-mm-Balken und 10-mm-Quadrat nachmessen.'),
- ('', 'Reihenfolge: schwarzer Bugstreifen (' + ids('bow strip') + ', linke und rechte Haelfte stossen auf der Mittellinie) -> Fenster (' + ids('windshield', 'side window', 'aft window') + ') -> Zierstreifen vorne (' + ids('cheatline front + RENEGADE') + ') -> hinten (' + ids('cheatline rear') + ') -> unterer Streifen hinten (' + ids('cheatline lower rear') + ')'),
+ ('', 'Reihenfolge: schwarzer Bugstreifen (' + ids('bow strip') + ', linke und rechte Haelfte stossen auf der Mittellinie) -> Fenster (' + ids('windshield', 'side window', 'aft window') + ') -> Zierstreifen vorne (' + ids('cheatline front + RENEGADE') + ') -> hinten (' + ids('cheatline rear') + ')' + opt(' -> unterer Streifen hinten (%s)', 'cheatline lower rear')),
  ('', '-> Kennzeichen (' + ids('registration N8421B') + ') -> Finnenstreifen (' + ids('fin stripe upper', 'fin stripe lower') + ') -> Gondel (' + ids('nacelle Lake 250') + ') -> Schwimmer (' + ids('wing float stripe') + ').'),
  ('', 'Fluegel und Staender vorher kleben. Vorderer und hinterer Zierstreifen stossen aneinander. Frontscheibe (' + ids('windshield') + ') laeuft ueber das Dach bis zur Mittellinie (~3 % Dehnung).'),
  ('', 'Mit Pinzette und weichem Tuch andruecken. Gondel-Aufkleber (' + ids('nacelle Lake 250') + ') liegt auf doppelt gekruemmter Flaeche (~5 % Dehnung): leicht foehnen und andruecken.'),

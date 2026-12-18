@@ -61,7 +61,8 @@ def build():
     for side in 'LR':
         fins = [o for o in out if o['side'] == side and o['label'].startswith('fin stripe')]
         kick = [o for o in fins if o['src']['anchor3d'][2] < 20]     # V2: short hull strip (lower cheatline behind the wheel)
-        for o in kick: o['label'] = 'cheatline lower rear'; o['order'] = 2.5
+        has_rear = any(o['side'] == side and o['label'] == 'cheatline rear' for o in out)
+        for o in kick: o['label'] = 'cheatline lower rear' if has_rear else 'cheatline rear'; o['order'] = 2.5 if has_rear else 2
         fins = [o for o in fins if o not in kick]
         fins.sort(key=lambda o: -o['ink'].bounds[3])
         for i, o in enumerate(fins): o['label'] = 'fin stripe upper' if i == 0 else 'fin stripe lower'; o['order'] = 4 + 0.1 * i
