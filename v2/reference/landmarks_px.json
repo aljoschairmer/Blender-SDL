@@ -1,5 +1,5 @@
 {
- "_doc": "Manual landmark readings (pixel coords in the original photo files, x right, y down). Side views, left side of aircraft, nose to the left. Readings by eye on grid crops, +-2..4 px. Photos are not stored in the repo; see REFERENCES.md for sources.",
+ "_doc": "Manual landmark readings (pixel coords in the original photo files, x right, y down). Side views, left side of aircraft, nose to the left. Readings by eye on grid crops, +-2..4 px. Photos are not stored in the repo; see REFERENCES.md for sources. sill_a/sill_b: two points on the lower edge of the hatch opening (canopy base = TCDS levelling reference).",
  "n1402c_flight_2015": {
   "file": "airport-data N1402C 2015-04-26 LAL (1518x1000), gear up, canopy closed, camera slightly below",
   "nose_tip": [
@@ -181,6 +181,14 @@
   "chine_445": [
    445,
    622
+  ],
+  "sill_a": [
+   380,
+   542
+  ],
+  "sill_b": [
+   456,
+   544
   ]
  },
  "n8407w_2018": {
@@ -330,6 +338,14 @@
   "ground": [
    0,
    642
+  ],
+  "sill_a": [
+   380,
+   496.5
+  ],
+  "sill_b": [
+   432,
+   499
   ]
  },
  "n218l_2023": {
@@ -494,6 +510,14 @@
   "forefoot_1500": [
    1500,
    530
+  ],
+  "sill_a": [
+   1217,
+   498
+  ],
+  "sill_b": [
+   1157,
+   502
   ]
  }
 }
