@@ -1,12 +1,12 @@
 # N8421B Lake LA-250 Renegade 1:72: final audit report
 
-Date: 18 Dec 2026 · Blender 4.3.2 · Built from the original model `N8421B_1-72.blend` (kept unchanged in the history of branch `claude/serene-cray-a7gx3f`).
+Date: 18 Dec 2026 · Blender 4.3.2 · Built from the original model `N8421B_1-72.blend` (supplied separately; not part of this repository).
 
 ## 1. Summary for a beginner
 - **Will the colours print?** No. A resin printer prints in one colour. You will collect a **plain white (or grey) model**. The colours exist only in the Blender file and the renders. Colour formats (3MF/OBJ with textures) are not used by normal resin print shops, so they are not supplied.
 - **What you will receive:** six matte one-colour parts (fuselage, 2 wings, propeller, spare propeller, stand), washed and cured, with small support marks underneath. Assembly takes about 15 minutes with superglue.
 - **Recommended material:** **ABS-like (tough) standard resin in white**. It is less brittle than standard resin and fine for 1:72 detail. A white model already matches the real aircraft's base colour. **Fallback:** standard grey resin (then prime and paint white).
-- **Simplest finish:** white resin → glue → windows in navy with a fine brush or paint pen → clear-waterslide decals from `decals/`. The cheatline stripes are optional (masking tape + navy/blue). The model looks good without them.
+- **Simplest finish:** white resin → glue → exact-fit stickers from `decals/` (windows and all livery elements, see section 8). The model looks good without them.
 - **Professional painting** of this livery would likely cost about €80–200 (estimate, not a quote), which is beyond the budget. Ask the print shop for an optional quote only.
 
 ## 2. What was wrong and what was fixed
@@ -84,4 +84,25 @@ Feature status: shape and livery **verified-N8421B** (one photo, left side). Pro
 2. Wings (02 left, 03 right): push the root tabs into the fuselage slots, add a drop of thin superglue (CA).
 3. Propeller (04): pin into the rear of the nacelle, glue. Keep 06 as a spare.
 4. Stand (05): the D-shaped pin goes into the socket under the hull, flat side to the rear. Glue.
-5. Optional painting: windows navy; decals (print `decals/N8421B_decals_1-72.pdf` at 100 % on **clear** waterslide paper, seal with clear spray, soak 20 s, slide on; see `decals/N8421B_placement_guide.png`).
+5. Livery: exact-fit stickers `decals/N8421B_stickers_1-72.pdf` (page 1 print & cut at 100 %, page 2 placement, page 3 instructions). Apply after gluing the wings.
+
+## 8. Livery deep-dive and exact-fit stickers
+**Source:** the livery textures of `N8421B_Lake_Renegade_1-72_FINAL.blend` (UV map "Paint projection" = orthographic side projection, 30 px/mm), i.e. the same livery as the renders. Not re-drawn from photos.
+
+| Element | Colours | Flat size (mm) | Notes |
+|---|---|---|---|
+| Cheatline + "RENEGADE" (italic) | navy + blue | front 57 × 8, rear 39 × 11–13 (2 strips), end tab 4.5 × 1.5 | double stripe from the nose along the chine, sweeps up behind the wing root to below the registration; split at the wing root fairing (≈ 12 mm hidden) |
+| Fin stripes | navy + blue | upper 12.7 × 11.2, lower 14.2 × 13.2 | two diagonal stripes, cut by the tailplane |
+| Registration N8421B | navy | 20.9 × 4.7 | letters 4.1 mm ≈ 0.30 m full size |
+| "Lake 250" + swoosh on the nacelle | navy + blue | 21.8 × 5.0 | doubly curved surface |
+| Wing float stripe | navy + blue | 12.2 × 5.5 | outer side of each float |
+| Windows: windshield, side, aft | tint #273F4B | 14.2 × 13.2, 13.4 × 7.3, 4.1 × 6.2 | stickers replace painting the windows |
+
+Colours (sRGB): white base #F0F0E8, navy #082038, blue #306078, windows #273F4B.
+
+**Method:** coverage per colour from the textures → vector contours → mapped onto the visible 3D surface of the painted model (hidden areas behind wings removed by ray tests) → each surface patch unrolled flat (LSCM + ARAP) → contours carried over → 0.3 mm cut margin. 22 stickers (L1–L11 left, R1–R11 right), each sheet with a full spare set.
+
+**Accuracy:** area-weighted stretch of the unrolled surface: median ≤ 0.1 % and 95th percentile ≤ 0.5 % for cheatlines, fin, registration and floats; windows ≤ 2.3 %; nacelle 5.3 % (doubly curved, warm the film slightly). The windshield sticker area equals the 3D area (103.2 mm²).
+
+**Limits:** the stickers fit this model, not necessarily the real aircraft: registration font/position and the right-side cheatline are NOT VERIFIED (see section 6). Printing white is not needed (clear film on white resin). Physical fit: NOT VERIFIED (no test print).
+

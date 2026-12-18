@@ -11,6 +11,6 @@ Print-ready files and documentation for a 1:72 model of the Lake LA-250 Renegade
 | `EMAIL_Druckerei.md` | Email draft for the print shop (German) |
 | `REPORT.md` | Audit report: fixes, sources, QC results, cost, assembly |
 | `renders/` | Painted and unpainted previews, scale reference, assembly |
-| `decals/` | Waterslide decal sheet (PDF/SVG, print at 100 %) and placement guide |
+| `decals/` | Exact-fit livery stickers unrolled from the 3D surface: print & cut sheet with CutContour (PDF/SVG, 100 %), placement guide, instructions |
 
 Assembled size: span 162.5 mm × length 120.0 mm × height on stand 72.7 mm.
