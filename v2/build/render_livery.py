@@ -3,14 +3,20 @@ Texture mapping as V1: u = 0.0075 x + 0.025, v = 0.01875 z + 0.0375 (model mm), 
 Port (-y) faces use *0.png, starboard (+y) faces *1.png. Glazing, tyres and prop by face position.
 blender -b -P render_livery.py -- <stl_dir> <tex_dir> <out_dir> [views] [samples] [decal_wrap_dir]
 With decal_wrap_dir (decals/wrap.py output) the model is plain white and the cut stickers are added as thin
-meshes on the surface: the as-built preview of the sticker set."""
+meshes on the surface: the as-built preview of the sticker set.
+Environment options: V2_STAND=1 adds the stand; V2_RESIN=1 renders bare light-grey resin; V2_GLB=<path> exports
+the textured model (glazing baked into the textures, *g.png) as glTF binary; V2_BLEND=<path> saves the scene
+with packed textures. View 'exploded' moves the parts apart (assembly picture)."""
 import bpy, bmesh, sys, os, math
 from mathutils import Vector
 argv = sys.argv[sys.argv.index('--') + 1:]
 sdir, tdir, out = argv[:3]
 views = argv[3].split(',') if len(argv) > 3 else ['hero_L', 'hero_R', 'side_L', 'side_R', 'top', 'front']
+if views == ['-']: views = []                     # export only
 spp = int(argv[4]) if len(argv) > 4 else 64
 DEC = argv[5] if len(argv) > 5 else None
+STAND, RESIN = os.environ.get('V2_STAND') == '1', os.environ.get('V2_RESIN') == '1'
+GLB, BLEND = os.environ.get('V2_GLB'), os.environ.get('V2_BLEND')
 os.makedirs(out, exist_ok=True)
 S = 1000 / 72; SU, CU, SV, CV = 0.0075, 0.025, 0.01875, 0.0375
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -26,9 +32,9 @@ def pmat(name, rgb, rough=0.4, img=None, metal=0.0, coat=0.0):
     return m
 M = dict(white=pmat('white', (0.80, 0.80, 0.77), 0.35, coat=0.3), glass=pmat('glass', (0.02, 0.025, 0.035), 0.08, coat=1.0),
          tyre=pmat('tyre', (0.03, 0.03, 0.03), 0.8), prop=pmat('prop', (0.04, 0.04, 0.045), 0.45),
-         stand=pmat('stand', (0.10, 0.10, 0.11), 0.5))
+         stand=pmat('stand', (0.10, 0.10, 0.11), 0.5), resin=pmat('resin', (0.62, 0.62, 0.60), 0.55))
 for k in ('body0', 'body1', 'engine0', 'engine1', 'float0', 'float1'):
-    M[k] = pmat(k, None, 0.35, img=k + '.png', coat=0.3)
+    M[k] = pmat(k, None, 0.35, img=(k + 'g.png') if GLB and k.startswith('body') else k + '.png', coat=0.3)
 
 GLASS = bpy.data.images.load(os.path.join(tdir, 'glass.png'))
 def add_glass(m):
@@ -40,8 +46,9 @@ def add_glass(m):
     mix = nt.nodes.new('ShaderNodeMixShader')
     nt.links.new(t.outputs['Color'], mix.inputs['Fac']); nt.links.new(g.outputs['BSDF'], mix.inputs[1])
     nt.links.new(paint.outputs['BSDF'], mix.inputs[2]); nt.links.new(mix.outputs['Shader'], outn.inputs['Surface'])
-M['white_fus'] = pmat('white_fus', (0.80, 0.80, 0.77), 0.35, coat=0.3)
-for k in ('white_fus', 'body0', 'body1'): add_glass(M[k])
+M['white_fus'] = pmat('white_fus', (0.80, 0.80, 0.77), 0.35, coat=0.3, img='whiteg.png' if GLB else None)
+if not GLB:
+    for k in ('white_fus', 'body0', 'body1'): add_glass(M[k])
 
 def classify(o, part):
     me = o.data; bm = bmesh.new(); bm.from_mesh(me); uv = bm.loops.layers.uv.new('UV')
@@ -62,11 +69,13 @@ def classify(o, part):
             r = math.hypot(y, z - 2.32 * S); mat = 'white' if r < 0.15 * S else 'prop'
         elif part == 'stand': mat = 'stand'
         if DEC and mat not in ('tyre', 'prop'): mat = 'white'
+        if RESIN: mat = 'resin'
         f.material_index = idx[mat]
         for l in f.loops: co = l.vert.co; l[uv].uv = (SU * co.x + CU, SV * co.z + CV)
     bm.to_mesh(me); bm.free()
 
 parts = {'01_Fuselage': 'fus', '02_Wing_Left': 'wing', '03_Wing_Right': 'wing', '04_Propeller': 'prop'}
+if STAND: parts['05_Stand'] = 'stand'
 for k, part in parts.items():
     bpy.ops.wm.stl_import(filepath=os.path.join(sdir, 'N8421B_V2_%s.stl' % k))
     o = bpy.context.selected_objects[0]; o.name = k; classify(o, part)
@@ -94,11 +103,21 @@ C = Vector((4.3, 0, 1.3))
 V = {'hero_L': ((-4.5, -11.0, 4.0), 'PERSP', 0), 'hero_R': ((-4.5, 11.0, 4.0), 'PERSP', 0),
      'side_L': ((4.3, -30, 1.45), 'ORTHO', 9.4), 'side_R': ((4.3, 30, 1.45), 'ORTHO', 9.4),
      'front': ((-30, 0, 1.3), 'ORTHO', 12.4), 'top': ((4.3, 0, 30), 'ORTHO', 12.4), 'rear': ((16, -9, 5), 'PERSP', 0),
-     'cu_cabin_L': ((1.2, -5.0, 2.2), 'PERSP', 0, (2.4, 0, 1.0)), 'cu_tail': ((6.0, -5.5, 3.8), 'PERSP', 0, (8.0, 0, 2.2)),
+     'cu_cabin_L': ((1.2, -5.0, 2.2), 'PERSP', 0, (2.4, 0, 1.0)), 'cu_cabin_R': ((1.4, 5.0, 2.0), 'PERSP', 0, (2.6, 0, 1.0)), 'cu_tail': ((6.0, -5.5, 3.8), 'PERSP', 0, (8.0, 0, 2.2)),
      'cu_nac': ((0.4, -3.0, 3.4), 'PERSP', 0, (3.4, 0, 2.4)),
      # placement guide for the sticker sheet: 135 mm across 1600 px, centred on model x 60, z 23 mm
      'guide_L': ((4.32, -30, 1.656), 'ORTHO', 9.72, (4.32, 0, 1.656)), 'guide_R': ((4.32, 30, 1.656), 'ORTHO', 9.72, (4.32, 0, 1.656))}
+V['exploded'] = ((-5.0, -12.5, 5.5), 'PERSP', 0, (4.3, 0, 0.6))
+V['pres_L'] = ((-5.5, -13.5, 3.2), 'PERSP', 0, (4.3, 0, 0.4)); V['pres_R'] = ((-5.5, 13.5, 3.2), 'PERSP', 0, (4.3, 0, 0.4))
+V['rear'] = ((17.5, -10.0, 5.0), 'PERSP', 0, (4.3, 0, 0.6))
+if GLB:
+    bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', use_selection=False, export_apply=True)
+if BLEND:
+    bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
+OFF = {'02_Wing_Left': (0, -1.6, 0), '03_Wing_Right': (0, 1.6, 0), '04_Propeller': (1.3, 0, 0), '05_Stand': (0, 0, -1.4)}
 for v in views:
+    for k, d in OFF.items():
+        if k in bpy.data.objects: bpy.data.objects[k].location = d if v == 'exploded' else (0, 0, 0)
     pos, typ, osz = V[v][:3]; cam.location = pos; cam.data.type = typ
     if typ == 'ORTHO': cam.data.ortho_scale = osz
     else: cam.data.lens = 50

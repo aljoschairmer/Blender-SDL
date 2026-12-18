@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N8421B · Lake LA-250 Renegade · 1:72 · Version 2</title>
+<meta name="description" content="Version 2: remodelled from measured photos. Interactive 3D view of a 1:72 resin model of the Lake LA-250 Renegade amphibian N8421B.">
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<style>
+  :root { --navy:#1c2f4f; --blue:#3b6f9e; --ink:#1d232b; --muted:#5d6874; --bg:#f4f6f8; --card:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  header { background:var(--navy); color:#fff; padding:28px 24px 22px; }
+  header .wrap { max-width:1100px; margin:0 auto; }
+  h1 { margin:0; font-size:clamp(1.5rem,3.5vw,2.3rem); letter-spacing:.01em; }
+  header p { margin:.35rem 0 0; color:#c9d6e6; }
+  .stripe { height:6px; background:linear-gradient(var(--navy) 0 33%, var(--blue) 33% 67%, var(--navy) 67%); }
+  main { max-width:1100px; margin:0 auto; padding:24px; }
+  model-viewer { width:100%; height:min(72vh,640px); background:radial-gradient(circle at 50% 40%,#ffffff,#dfe5eb); border-radius:14px; box-shadow:0 2px 14px rgba(0,0,0,.08); --poster-color:transparent; }
+  .hint { color:var(--muted); font-size:.9rem; margin:.5rem 0 0; text-align:center; }
+  .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:28px 0; }
+  .fact { background:var(--card); border-radius:10px; padding:14px 16px; box-shadow:0 1px 6px rgba(0,0,0,.05); }
+  .fact b { display:block; font-size:1.25rem; color:var(--navy); }
+  .fact span { color:var(--muted); font-size:.85rem; }
+  h2 { font-size:1.2rem; margin:34px 0 12px; color:var(--navy); }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; align-items:start; }
+  .gallery figure { margin:0; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 1px 6px rgba(0,0,0,.05); }
+  .gallery img { width:100%; height:auto; display:block; background:#e9edf1; }
+  .gallery figcaption { padding:8px 12px; font-size:.88rem; color:var(--muted); }
+  .downloads { display:flex; flex-wrap:wrap; gap:10px; }
+  .downloads a { background:var(--navy); color:#fff; text-decoration:none; padding:10px 16px; border-radius:8px; font-size:.95rem; }
+  .downloads a.secondary { background:var(--card); color:var(--navy); box-shadow:inset 0 0 0 1.5px var(--navy); }
+  .note { color:var(--muted); font-size:.9rem; }
+  footer { max-width:1100px; margin:0 auto; padding:24px; color:var(--muted); font-size:.85rem; }
+  .switch { display:inline-flex; margin-top:14px; border-radius:8px; overflow:hidden; box-shadow:inset 0 0 0 1.5px #c9d6e6; }
+  .switch a, .switch span { padding:6px 14px; font-size:.9rem; color:#fff; text-decoration:none; }
+  .switch span { background:#c9d6e6; color:var(--navy); font-weight:600; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Lake LA-250 Renegade · N8421B</h1>
+  <p>1:72 resin model · Version 2 · remodelled from measured photos</p>
+  <nav class="switch" aria-label="Model version"><a href="../index.html">Version 1</a><span aria-current="page">Version 2</span></nav>
+</div></header>
+<div class="stripe"></div>
+
+<main>
+  <model-viewer src="web/N8421B_V2.glb" alt="3D model of the Lake LA-250 Renegade N8421B on its display stand"
+    camera-controls auto-rotate auto-rotate-delay="2500" rotation-per-second="18deg" interaction-prompt="auto"
+    camera-orbit="-35deg 72deg 62%" min-camera-orbit="auto auto 25%" shadow-intensity="0.9" shadow-softness="0.8" exposure="1.05"
+    environment-image="neutral" tone-mapping="neutral" loading="eager">
+  </model-viewer>
+  <p class="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan</p>
+
+  <section class="facts">
+    <div class="fact"><b>160.9 mm</b><span>Wingspan (11.58 m real)</span></div>
+    <div class="fact"><b>119.2 mm</b><span>Length (8.585 m real)</span></div>
+    <div class="fact"><b>73.6 mm</b><span>Height on stand</span></div>
+    <div class="fact"><b>6 parts</b><span>incl. stand and spare propeller</span></div>
+    <div class="fact"><b>≈ 26 ml</b><span>Resin, net</span></div>
+    <div class="fact"><b>97.96 %</b><span>Side-view match with a calibrated photo (IoU)</span></div>
+  </section>
+
+  <p class="note">The colours shown are the painted presentation model. The resin print itself comes out in one colour (white);
+  the livery is added with the exact-fit stickers (unrolled from the 3D surface, print &amp; cut on clear film).</p>
+
+  <h2>Renders</h2>
+  <div class="gallery">
+    <figure><img src="renders/01_painted_presentation.png" alt="Painted V2 model on its stand, left front three-quarter view" loading="lazy"><figcaption>Painted presentation, left</figcaption></figure>
+    <figure><img src="renders/01b_painted_right.png" alt="Painted V2 model, right front three-quarter view" loading="lazy"><figcaption>Painted, right (cargo door)</figcaption></figure>
+    <figure><img src="renders/01c_painted_rear.png" alt="Painted V2 model, rear three-quarter view" loading="lazy"><figcaption>Painted, rear</figcaption></figure>
+    <figure><img src="renders/02_painted_views.png" alt="Painted V2 model: left, right, top and front views" loading="lazy"><figcaption>Painted, four views</figcaption></figure>
+    <figure><img src="renders/03_resin_views.png" alt="Unpainted resin V2 model, several views" loading="lazy"><figcaption>Unpainted resin</figcaption></figure>
+    <figure><img src="renders/03b_resin_details.png" alt="Close-ups of engraved hatch, windows, door, tail and nacelle" loading="lazy"><figcaption>Engraved details</figcaption></figure>
+    <figure><img src="renders/04_scale_reference.png" alt="Top view with 100 mm scale bar" loading="lazy"><figcaption>Actual size</figcaption></figure>
+    <figure><img src="renders/05_assembly.png" alt="Exploded assembly view" loading="lazy"><figcaption>Assembly</figcaption></figure>
+    <figure><img src="renders/06_stickers_on_model.png" alt="Model with the cut stickers applied, both sides" loading="lazy"><figcaption>With the exact-fit stickers</figcaption></figure>
+    <figure><img src="decals/N8421B_V2_stickers_preview.png" alt="V2 sticker sheet" loading="lazy"><figcaption>Sticker sheet</figcaption></figure>
+    <figure><img src="decals/N8421B_V2_sticker_placement.png" alt="Sticker placement on left and right side" loading="lazy"><figcaption>Sticker placement</figcaption></figure>
+  </div>
+
+  <h2>Files</h2>
+  <div class="downloads">
+    <a href="N8421B_Lake_Renegade_1-72_V2_PRINT_READY.zip">Print-ready ZIP (STL)</a>
+    <a class="secondary" href="N8421B_Lake_Renegade_1-72_V2_FINAL.blend">Blender file</a>
+    <a class="secondary" href="decals/N8421B_V2_stickers_1-72.pdf">Sticker sheet (PDF)</a>
+    <a class="secondary" href="decals/N8421B_V2_stickers_1-72.svg">Sticker cut file (SVG)</a>
+    <a class="secondary" href="REPORT_V2.md">V2 report</a>
+    <a class="secondary" href="reference/measurements.md">Measurements</a>
+  </div>
+</main>
+
+<footer>Model: Lake LA-250 Renegade, registration N8421B (s/n 86). Version 2, generated by the scripts in <code>v2/build/</code>, rendered in Blender 4.3. Version 1 stays unchanged in the repository root.</footer>
+</body>
+</html>

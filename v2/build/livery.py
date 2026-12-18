@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REF = os.path.join(HERE, '..'
 sys.path.insert(0, HERE)
 RES = 0.05
 NAVY, BLUE, WHITE = (8, 32, 56), (48, 96, 120), (240, 240, 232)
+WINC = (39, 63, 75)                            # window sticker colour (#273F4B)
 PXMM = 30.0; TEX_W, TEX_H = 4000, 1600        # u = 0.0075 x + 0.025, v = 0.01875 z + 0.0375 (as V1)
 SU, CU, SV, CV = 0.0075, 0.025, 0.01875, 0.0375
 
@@ -210,6 +211,12 @@ def main(v1_fus, v1_wing, v2dir, out):
     glass = glazing(S)
     rasterize([(glass, (0, 0, 0))], os.path.join(out, 'glass.png'))    # black = glazing (render mask)
     res['glass'] = {'xz': {'glass': glass}}
+    # flat variants with the glazing painted in (window sticker colour) for glTF, which has no mix shader
+    m = np.asarray(Image.open(os.path.join(out, 'glass.png')).convert('L'), float)[..., None] / 255.0
+    wc = np.array(WINC, float)
+    for src, dst in (('body0', 'body0g'), ('body1', 'body1g'), (None, 'whiteg')):
+        base = np.asarray(Image.open(os.path.join(out, src + '.png')).convert('RGB'), float) if src else np.full(m.shape[:2] + (3,), WHITE, float)
+        Image.fromarray((base * m + wc * (1 - m)).round().astype(np.uint8)).save(os.path.join(out, dst + '.png'))
     json.dump({s: {k: {c: mapping(g) for c, g in v.items()} for k, v in d.items()} for s, d in res.items()},
               open(os.path.join(out, 'v2_livery_xz.json'), 'w'))
     json.dump(info, open(os.path.join(out, 'livery_info.json'), 'w'), indent=1); print(info)

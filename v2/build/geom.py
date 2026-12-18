@@ -148,16 +148,16 @@ def wing_station(y):
 
 def wing_panel(y0, y1, side=1, n=14, tip_cap=True):
     secs = []
-    for y in np.linspace(y0, y1, n):
+    y_end = y1 - 0.05 if tip_cap else y1          # the rounded cap ends exactly at y1 (span 11.582 m tip to tip)
+    for y in np.linspace(y0, y_end, n):
         le, ch, zle, t = wing_station(abs(y))
         af = naca4('44%02d' % round(t), 48, te=TE_MIN / ch)
         xr = af[:, 0] * ch; zr = af[:, 1] * ch
         a = WING['incidence']; x = le + xr * np.cos(a) + zr * np.sin(a); z = zle - xr * np.sin(a) + zr * np.cos(a)
         secs.append(np.c_[x, np.full(len(x), side * y), z])
     if tip_cap:  # rounded tip: two shrinking sections
-        le, ch, zle, t = wing_station(y1)
         for k, (dy, sc) in enumerate([(0.03, 0.75), (0.05, 0.35)]):
-            s = secs[-1].copy(); c = s.mean(0); s = c + (s - c) * [1, 0, sc]; s[:, 1] = side * (y1 + dy); secs.append(s)
+            s = secs[-1].copy(); c = s.mean(0); s = c + (s - c) * [1, 0, sc]; s[:, 1] = side * (y_end + dy); secs.append(s)
     if side < 0: secs = [s[::-1] for s in secs]
     return loft(secs)
 
