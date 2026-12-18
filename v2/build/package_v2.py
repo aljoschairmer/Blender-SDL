@@ -51,7 +51,7 @@ ENGLISH
 - Fuselage (01) is hollow inside (1.6 mm wall, two chambers: bow/cabin and rear). Four 2.0 mm drain holes on
   the keel line at x = 13.9 / 42.4 / 67.4 / 91.0 mm (x from the nose tip): keep open, flush inside thoroughly,
   dry and fully post-cure. Wings, propeller and stand are solid.
-- Engraved lines (doors, windows, control surfaces): 0.25 mm wide, 0.15 mm deep. Please do not fill.
+- Engraved lines (nose gear door, control surfaces): 0.25 mm wide, 0.15 mm deep. Please do not fill.
 - Avoid supports on: cabin windows, fuselage sides, wing upper surfaces, tail, lettering on the base and on
   mating surfaces (wing tongues, propeller pin, stand pin).
   Preferred: hull underside (keel), wing undersides, underside of the base.

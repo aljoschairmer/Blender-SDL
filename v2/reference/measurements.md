@@ -52,19 +52,19 @@ Notes:
 ## 3. Derived side-view dimensions
 | Item | Value | Basis |
 |---|---|---|
-| Step (forebody keel → afterbody heel) | x ≈ 4.12–4.17, step height ≈ 0.12 | silhouette, step_corner |
+| Step (forebody keel → afterbody heel) | x ≈ 4.12–4.17, step height ≈ 0.12; in the bottom only, the chine runs on through the step and rises aft | silhouette, step_corner; N1402C in flight (gear up) |
 | Forebody keel | nearly straight, z 0.05 → 0.00 from x 1.2 to the step; forefoot rises to z 0.40 at the nose tip | side_profile.csv |
 | Afterbody keel | straight, rising from 0.13 (x 4.2) to 0.87 (x 8.1): about 9.6° | side_profile.csv |
 | Cabin roof top | z ≈ 1.48 at x 2.4–2.9 | silhouette |
 | Hatch (windshield + door) | x 1.56 → 2.26, sill z 0.78 | landmarks |
 | Side window | x 2.38 → 3.08, sill z 0.94, top z 1.272 at the front falling to 1.252 at the aft edge, corner r 0.055; glass up to the outline (no white frame) | N8421B photo back-projected onto the hull side (±0.01 m); front edge hidden there → N1402C / N218L landmarks |
 | Aft cabin window (small) | ahead of the wing root: long straight front edge, vertical at x 3.229 (parallel to the aft edge of the side window, 0.149 m behind it), top edge with the side window's top slope, vertical aft edge at x 3.412, straight bottom edge rising aft from the low front corner, corner radius 0.034; z 1.019 → 1.238; glass flush, no engraved outline | N8421B photo: outline ray-cast onto the V2 hull, then compared row by row with a render through the solved camera (front edge, aft edge and bottom within 1–2 px); right side **NOT VERIFIED** (assumed symmetric) |
-| Cargo door (right side only) | x 2.375 → 3.18, z 0.775 → 1.31 | type photos; **NOT VERIFIED** for N8421B |
+| Cargo door (right side only) | not engraved (owner's request); painted over like the rest of the side | type photos |
 | Propeller plane (hub) | x 4.79, thrust line z ≈ 2.32, level within 1° | hub, spinner_tip |
 | Spinner tip | x 5.28 on N1402C (large pointed spinner, 2015). **N8421B photo:** small pointed spinner, ≈ 0.2 m long and ≈ 0.2 m dia., nacelle aft end blunt (aft face ≈ 0.72 × max. height). The model follows N8421B: spinner x 4.765 → 4.975, r 0.115 | landmark; N8421B ratios from one oblique photo, **NOT VERIFIED** |
 | Nacelle | front x 3.12; z 2.08 → 2.70 (0.62 tall) | landmarks |
 | Stabilizer | root LE x ≈ 7.48 at z ≈ 2.45, **above the thrust line** (AOPA ✓) | landmarks |
-| Fin | LE root (6.57, 1.51); top front (7.89, 3.18); top rear (8.585, 3.19); **keel → fin top ≈ 3.2** | landmarks |
+| Fin | LE root (6.57, 1.51); top front (7.89, 3.18); top rear (8.585, 3.19); **keel → fin top ≈ 3.2**. Below the deck the section thins to 6 % so it stays inside the aft hull (the rudder's lower end behind the hull keeps 12 %) | landmarks |
 | Rudder | below the stab, full depth to the hull bottom. Hinge line x = 8.034 + 0.213 (z − 2.062) (7.79 at z 0.93 → 8.08 at z 2.28). TE near vertical x 8.48–8.49 from z 1.1 to 2.25, large rounded lower aft corner (≈ 8.41 / 0.95) meeting the hull bottom at ≈ 8.15 / 0.90 | hinge: N8421B photo (rays to the centre plane, 8.034 / 2.062 and 7.945 / 1.75) and N8407W tail photo (homography, lower end 7.80 / 0.87); TE: landmarks and N8407W. On the N8421B photo the rudder is deflected ≈ 7° to starboard (apparent TE 8.40 on the centre plane), so its TE is not used there |
 | Fin / rudder trailing-edge cut-out | triangular opening the elevator runs in: above the stab the TE runs straight down to a corner at (8.555, 2.825), then one diagonal edge (dx/dz ≈ 1.6) forward and down onto the stab top at x 8.03; below the stab the rudder top runs just under it at z 2.37–2.39 and rounds into the TE at ≈ 2.28 | N218L side photo (corner 8.557 / 2.811, apex on the stab 8.13 / 2.55, rudder top 8.11 / 2.37 → 8.44 / 2.39; tail-local homography, residuals ≤ 0.05 m); N8421B photo (8.59 / 2.87 → 8.16 / 2.61, occluded by the stab below, line extends to 7.98 at the stab top); N8407W (corner 8.59 / 2.77) |
 | Wing root at the hull side | LE x ≈ 3.40, TE x ≈ 4.96, chord ≈ 1.56 | N1402C, near wing seen from below |
@@ -102,7 +102,7 @@ From the all-aero silhouette three-view: low resolution, proportions only, scale
 | Nacelle intakes | upper intake 0.46 × 0.20 m (corner r 0.07), lower slot 0.30 × 0.08 m, rounded openings | N8421B photo; sizes **NOT VERIFIED** |
 | Black bow strip (paint) | matte black non-skid strip on the bow deck from the windshield (x 1.50) to the stem, half-width 0.12 m at the stem → 0.20 m at the windshield, straight edges; black cap over the stem face ahead of x 0.40 down to z 0.30. Print: one black sticker per side, meeting on the centreline | N1404Y photos (walkway and stem cap); the owner confirms it for N8421B, where the original photo does not show it clearly. Widths **NOT VERIFIED** |
 | Not modelled | water rudder (not visible on the three-view), antennas, lights, pitot, hinges | owner chose no small parts |
-| Afterbody deadrise | 24° | **NOT VERIFIED** |
+| Afterbody deadrise | 12° at the step (chine continuous) → 24° from x 5.3 | **NOT VERIFIED** |
 | Wing incidence | 3° | **NOT VERIFIED** |
 | Propeller sense | counter-clockwise seen from behind | derived: IO-540-C4B5 is a standard-rotation engine (clockwise from the accessory end, which faces forward in the pusher); not checked on a photo |
 | Axes | x aft, y to starboard, z up (right-handed, as Blender and slicers read the STL); left wing / port side is −y | |

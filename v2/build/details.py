@@ -93,10 +93,8 @@ def hull_cutters(hull):
     C = []
     hatch = [(1.518, 1.029), (1.597, 0.942), (1.703, 0.847), (1.809, 0.800), (2.076, 0.781), (2.330, 0.776),
              (2.344, 0.80), (2.346, 1.069), (2.348, 1.269), (2.340, 1.40)]
-    door = rrect(2.375, 3.18, 0.775, 1.31, 0.06)
-    # windshield / hatch glazing, side and aft windows: flush with the skin, no engraved outline and no raised
-    # frame around the glass (owner's request; the photo shows none). `hatch` is kept for reference only.
-    C.append(groove(hull, on_hull_side(resample(door), 1), closed=True))        # cargo door: starboard (+y) only
+    # windshield / hatch glazing, side and aft windows and the starboard cargo door: flush with the skin, no
+    # engraved outline and no raised frame (owner's request). `hatch` is kept for reference only.
     # nose gear door (closed, flight pose): outline on the vee bottom. The door is the large plate seen under the
     # bow with the gear down (N8421B, N1404Y photos); plan size 1.15 x 0.40 m NOT VERIFIED
     C.append(groove(hull, proj_up(hull, resample(rrect(0.35, 1.50, -0.20, 0.20, 0.10), 0.01)), closed=True))

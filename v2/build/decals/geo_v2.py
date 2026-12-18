@@ -20,9 +20,19 @@ S = 1000 / 72; SU, CU, SV, CV = LV.SU, LV.CU, LV.SV, LV.CV
 NAMES = {'01_Fuselage': 'PRES_01_Fuselage', '02_Wing_Left': 'PRES_02_Wing_Left', '03_Wing_Right': 'PRES_03_Wing_Right'}
 
 def outer_faces(m):
-    """faces whose normal ray leaves the part (excludes the hull cavity walls)."""
+    """faces from which a ray leaves the part (excludes the hull cavity walls). Tried along the normal and, if that
+    is blocked, along the normal levelled and tilted up: just above the tailplane the fin sides face slightly down,
+    so their normal ray hit the tailplane and those faces were dropped (ragged, short upper fin sticker).
+    Only for the solid fin/tailplane region, so hull cavity walls can never pass."""
     c, n = m.triangles_center, m.face_normals
-    return ~m.ray.intersects_any(c + n * 0.02, n)
+    out = ~m.ray.intersects_any(c + n * 0.02, n)
+    for dz in (0.0, 0.35):
+        k = np.nonzero(~out & (c[:, 0] > 85) & (c[:, 2] > 26))[0]      # fin / tailplane only (solid; no cavity there)
+        if not len(k): break
+        d = n[k].copy(); d[:, 2] = dz; L = np.linalg.norm(d, axis=1); ok = L > 0.3
+        k, d = k[ok], d[ok] / L[ok, None]
+        out[k] = ~m.ray.intersects_any(c[k] + d * 0.02, d)
+    return out
 
 def classify(m, part):
     c, n = m.triangles_center, m.face_normals; out = outer_faces(m)

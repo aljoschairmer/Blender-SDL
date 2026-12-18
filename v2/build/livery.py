@@ -185,12 +185,11 @@ def glazing(S):
     return warp_geom(g, lambda a: a * S)
 
 def keepout(S, side):
-    """hatch region (above its engraved outline) and, on the right, the cargo door."""
+    """hatch region (above the glazing). The cargo door has no engraving any more and is painted over."""
     from shapely.geometry import box
     hatch = [(1.518, 1.029), (1.597, 0.942), (1.703, 0.847), (1.809, 0.800), (2.076, 0.781), (2.330, 0.776),
              (2.344, 0.80), (2.346, 1.069), (2.348, 1.269), (2.340, 1.40), (2.34, 2.0), (1.40, 2.0)]
     k = [Polygon(hatch).buffer(0.012)]
-    if side == 'R': k.append(box(2.375, 0.775, 3.18, 1.31).buffer(0.012))
     return warp_geom(unary_union(k), lambda a: a * S)
 
 def rasterize(layers, path):
@@ -247,7 +246,7 @@ def main(v1_fus, v1_wing, v2dir, out):
     v1L = {c: fn_geom(shape(L1['body0'][c])) for c in ('navy', 'blue')}     # V1 lettering (port), warped to V2
     for side, tb, te, tf in (('L', 'body0', 'engine0', 'float0'), ('R', 'body1', 'engine1', 'float1')):
         body = photo_body(v1L, S, side)
-        # keep the livery clear of the engraved hatch line and (right) the cargo door
+        # keep the livery clear of the hatch glazing
         body = {c: g.difference(keepout(S, side)) for c, g in body.items()}
         box = tuple(np.array(PL.LAKE_BOX) * S)                # position and size from the N8421B photo
         txt = lake250(box)

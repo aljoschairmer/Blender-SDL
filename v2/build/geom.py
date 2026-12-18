@@ -82,9 +82,12 @@ def _sm(v): w = v.copy(); w[1:-1] = (v[:-2] + v[1:-1] + v[2:]) / 3; return w
 from scipy.interpolate import make_smoothing_spline as _mss
 def smooth(x, y, lam):
     f = _mss(np.asarray(x, float), np.asarray(y, float), lam=lam); return lambda q: f(np.asarray(q, float))
-keel_fore = smooth(_fx, _fk, 2e-4)
+# The photo profile is noisy at the 1 cm level; light smoothing left 10-20 small waves in keel and plan lines that
+# show as dents in the hull bottom and chine. Stronger smoothing: residual to the photo profile rms 1 cm, max 5-6 cm
+# (single noisy samples); only 2-6 inflections left per curve.
+keel_fore = smooth(_fx, _fk, 3e-2)
 _kx = np.r_[[3.85, 4.0, X_STEP + 0.02], _ax[_ax < 8.30], [8.36]]; _kz = np.r_[[0.118, 0.12, 0.122], _ak[_ax < 8.30], [0.97]]
-keel_aft = smooth(_kx, _kz, 3e-3)
+keel_aft = smooth(_kx, _kz, 3e-1)
 # deck / top centreline: photo where visible, else bridged (wing root, pylon)
 _tx = PX[~np.isnan(PT)]; _tt = PT[~np.isnan(PT)]
 _keep = (_tx <= 3.05)
@@ -96,23 +99,34 @@ _hb = np.array([[0.0, 0.05], [0.08, 0.15], [0.16, 0.20], [0.33, 0.28], [0.50, 0.
                    [1.02, 0.46], [1.19, 0.50], [1.36, 0.53], [1.53, 0.555], [1.9, 0.575], [2.4, 0.58], [3.5, 0.58],
                    [4.0, 0.56], [4.5, 0.50], [4.97, 0.42], [5.31, 0.37], [5.65, 0.32], [6.00, 0.28], [6.34, 0.235],
                    [6.68, 0.195], [7.03, 0.155], [7.37, 0.13], [7.8, 0.105], [8.2, 0.075], [8.36, 0.05]])
-half_beam = smooth(_hb[:, 0], _hb[:, 1], 3e-4)
+half_beam = smooth(_hb[:, 0], _hb[:, 1], 3e-3)
 # chine height: forebody from N1402C chine landmarks; afterbody from deadrise
-chine_fore = pchip([[0.0, 0.56], [0.2, 0.50], [0.86, 0.37], [1.51, 0.27], [2.17, 0.25], [3.2, 0.245], [4.2, 0.245]])
+# (was a pchip through the N1402C landmarks 0/0.56, 0.2/0.50, 0.86/0.37, 1.51/0.27, 2.17/0.25: it had an S-wiggle at
+# x 0.84-1.02 and curvature jumps at every landmark, which showed as wavy chine lines on the bow. Now one fair
+# curve with no inflection, within 0.013 m of every landmark.)
+def chine_fore(x):
+    t = np.clip(1 - np.asarray(x, float) / 2.3, 0, 1); return 0.245 + 0.315 * t ** 2.2
 DEADRISE_AFT = np.radians(24.0)        # NOT VERIFIED (typical, consistent with photos)
+# The chine runs on through the step; only the bottom steps up (N1402C in flight, gear up: the afterbody chine starts
+# at the forebody chine height and rises aft). Afterbody deadrise therefore grows from ~12 deg at the step to 24 deg.
+deadrise_aft = pchip([[X_STEP, np.radians(11.9)], [4.7, np.radians(19.5)], [5.3, np.radians(24.0)], [8.4, np.radians(24.0)]])
 # sheer: where the rounded deck/cabin crown begins
-sheer = pchip([[0.0, 0.58], [0.6, 0.68], [1.2, 0.76], [1.6, 0.78], [3.2, 0.78], [3.8, 0.95], [4.6, 1.02],
-               [5.5, 1.10], [6.5, 1.22], [7.5, 1.05], [8.36, 1.00]])
+_sh = np.array([[0.0, 0.58], [0.6, 0.68], [1.2, 0.76], [1.6, 0.78], [3.2, 0.78], [3.8, 0.95], [4.6, 1.02],
+                [5.5, 1.10], [6.5, 1.16], [7.5, 1.07], [8.36, 1.00]])    # aft: no hump under the fin (it dented the side)
+sheer = smooth(_sh[:, 0], _sh[:, 1], 2e-3)                               # C2 (a pchip kinked the crown at 3.2 / 3.8)
 crown_n = pchip([[0.0, 2.2], [1.2, 2.3], [1.7, 3.8], [3.1, 3.8], [3.8, 2.6], [8.4, 2.4]])
 # chine spray strip: a clear riveted lip in the N8421B and N1404Y photos; 0.03 m = 0.42 mm at 1:72 (width NOT VERIFIED)
-lip = pchip([[0.0, 0.0], [0.15, 0.0], [0.6, 0.03], [3.6, 0.03], [4.2, 0.015], [6.0, 0.008], [8.4, 0.0]])
+def _ss(t): t = np.clip(t, 0, 1); return t ** 3 * (10 - 15 * t + 6 * t * t)       # C2 smooth step
+def lip(x):     # 0 at the stem -> 0.03 from x 0.6 to 3.6 -> 0.015 at the step -> 0 at the stern (C2, no waves)
+    x = np.asarray(x, float)
+    return 0.03 * _ss((x - 0.15) / 0.45) - 0.015 * _ss((x - 3.6) / 0.6) - 0.015 * _ss((x - 4.2) / 4.2)
 
 NB, NL, NS, NC = 10, 3, 8, 18      # points: vee bottom, chine lip, side, crown
 
 def section(x, aft=False):
     zk = float(keel_aft(x) if aft else keel_fore(x)); hb = float(half_beam(x)); zt = float(top_c(x))
     if aft:
-        zc = zk + hb * np.tan(DEADRISE_AFT)
+        zc = zk + hb * np.tan(float(deadrise_aft(x)))
     else:
         zc = float(chine_fore(x))
     zc = min(zc, zt - 0.10); zs = max(float(sheer(x)), zc + 0.06); zs = min(zs, zt - 0.05)
@@ -131,11 +145,11 @@ def section(x, aft=False):
     return np.c_[np.full(len(full), x), full[:, 0], full[:, 1]]
 
 def hull():
+    """one continuous loft: sides, chine and crown run through the step; only the bottom steps up at X_STEP.
+    (V2 had two overlapping lofts; the afterbody chine lip stuck out of the forebody side ahead of the step.)"""
     xf = np.r_[np.linspace(0.004, 0.3, 12), np.arange(0.35, X_STEP, 0.05), [X_STEP]]
-    fore = loft([section(x) for x in xf])
-    xa = np.r_[np.arange(3.85, 8.30, 0.05), [8.33, 8.36]]
-    aft = loft([section(x, aft=True) for x in xa])
-    return union([fore, aft])
+    xa = np.r_[[X_STEP + 0.004], np.arange(4.20, 8.30, 0.05), [8.33, 8.36]]
+    return loft([section(x) for x in xf] + [section(x, aft=True) for x in xa])
 
 # ---------------------------------------------------------------- wing
 WING = dict(root_y=0.0, side_y=0.58, tip_y=5.791, le_root=3.40, chord_root=1.60, le_tip=3.68, chord_tip=0.97,
@@ -299,7 +313,13 @@ def fin():
     secs = []
     for z in np.r_[0.90, 0.915, 0.94, 0.97, 1.01, 1.08, np.linspace(1.20, 2.25, 8), 2.31, 2.345, 2.37, 2.385, 2.45, 2.50, 2.61, 2.72, 2.825, np.linspace(2.95, 3.19, 3)]:
         le, te = fin_le(z), fin_te(z); ch = te - le
-        af = naca4('0012' if z > 1.0 else '0015', 30, te=TE_MIN / ch)
+        # below the deck the fin only has to carry the rudder's lower end: keep it thin so it stays inside the
+        # narrow aft hull (a 12-15 % section stuck out of the hull side under the registration)
+        tc = float(np.interp(z, [0.90, 1.20, 1.65], [6.0, 6.5, 12.0]))      # % thickness, smooth ramp
+        af = naca4('0012', 30, te=TE_MIN / ch)
+        xa = le + af[:, 0] * ch                     # the rudder's lower end behind the hull keeps the full 12 %
+        w = np.clip((xa - 7.85) / 0.35, 0, 1); w = w * w * (3 - 2 * w)                  # (printable thickness)
+        af[:, 1] *= tc / 12.0 + (1 - tc / 12.0) * w
         secs.append(np.c_[le + af[:, 0] * ch, af[:, 1] * ch, np.full(len(af), z)])
     # flat top: tiny inset cap section
     s = secs[-1].copy(); c = s.mean(0); s = c + (s - c) * [0.97, 0.3, 1]; s[:, 2] = 3.195; secs.append(s)
