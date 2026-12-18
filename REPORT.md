@@ -13,7 +13,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Built from the original model `N8421B_1-72
 
 | # | Finding | Evidence | Visible at 1:72? | Action |
 |---|---|---|---|---|
-| 1 | Fin height checked (fin top 46.0 mm above keel = 3.31 m) | overlay of the model outline on telephoto side photos of LA-250s **N8407W** (2018) and **N218L** (2023): fin top, fin leading edge, tailplane height, nacelle and pylon all match within ≈ 0.5 mm at the ≈ 5° nose-up attitude the aircraft has on its gear; fin above tailplane ≈ 9.8 / 10.5 mm in the photos vs 10.6 mm in the model. The N8421B photo also shows the fin well above the tailplane | — | **No change: original fin is correct.** An earlier reduction to 35.8 mm (based on a small, distorted N124L photo and a level-attitude assumption) was wrong and has been reverted |
+| 1 | Fin height checked (fin top 46.0 mm above keel = 3.31 m) | overlay of the model outline on telephoto side photos of LA-250s **N8407W** (2018) and **N218L** (2023): fin top, fin leading edge, tailplane height, nacelle and pylon all match within ≈ 0.5 mm at the ≈ 5° nose-up attitude the aircraft has on its gear; fin above tailplane ≈ 9.8 / 10.5 mm in the photos vs 10.6 mm in the model. The N8421B photo also shows the fin well above the tailplane. AOPA Pilot (Mar 1986): the LA-250 tailplane sits "above the center line of the propeller" and the rudder is "completely below the horizontal tail"; model: tailplane z 35.4 mm > prop axis 32.4 mm ✓ (the reverted 35.8 mm fin would have put it at 29.9 mm, below the axis) | — | **No change: original fin is correct.** An earlier reduction to 35.8 mm (based on a small, distorted N124L photo and a level-attitude assumption) was wrong and has been reverted |
 | 1b | Hull V-bottom has two large openings (x≈8–44 mm and 57–76 mm) | sections, under-side renders | yes, from below | **Kept as in the original** (owner's decision). A closed/smoothed bottom was built and tested, then reverted on request. The openings also drain the hollow fuselage |
 | 2 | Stand pin round, so the model could rotate | geometry | handling | **Fixed**: D-flat on pin plus matching rib in socket, 0.2 mm clearance |
 | 3 | Paint base cream/ivory; the c.1995 photo shows white | airport-data photo 435216 | yes (renders) | **Fixed** in Blender (material + textures) |
@@ -32,6 +32,8 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Built from the original model `N8421B_1-72
 | https://image.airport-data.com/aircraft/435216.jpg | **only photo of N8421B**, c.1995, left front ¾: white, navy/blue/navy cheatline, "RENEGADE", "Lake 250" on nacelle, fin stripes | high for scheme, date approximate |
 | https://flightaware.com/resources/registration/N8421B | registry mirror | medium, conflicts |
 | airport-data.com photos of N8407W (2018-04-12) and N218L (2023-03-29), © Florida Metal | telephoto side views of LA-250s, used only to check fin/tail/pylon heights (not reproduced) | high for shape |
+| https://aeroresourcesinc.com/proj98-ci/WebContent/uploads/198603-1986%20Lake%20LA-250%20Renegade.pdf | AOPA Pilot, Mar 1986, "Sea Power" (E. G. Tripp): LA-250 tail layout (tailplane above prop centreline, rudder below tailplane); length 28 ft 2 in, height 10 ft, span 38 ft, prop 76 in | high for layout; length differs from Wikipedia (28 ft 4 in) by 0.6 %, not resolved |
+| https://lakeamphibclub.com/wp-content/uploads/2021/03/1997_spa_la-4-250_and_la-4-270t_renegade.pdf | Lake club spec sheet 1997: span 38.3 ft, length 28.3 ft, height 10 ft | medium |
 | https://seabee.info/pdf/TCDS-1A13_Rev_27.pdf | FAA TCDS: engine, prop, model differences | high |
 | https://en.wikipedia.org/wiki/Lake_Renegade | dimensions (Jane's 84–85) | medium-high |
 | https://www.avweb.com/features/lake-amphibian/ | 6 seats, larger tail | medium |
@@ -67,7 +69,7 @@ Feature status: shape and livery **verified-N8421B** (one photo, left side). Pro
 | Part fit | PASS | no overlaps; pin clearance 0.20 mm | key added | — |
 | Stability | PASS | COM inside base, 19.0 mm margin | — | — |
 | Length / span | PASS | 8.64 m / 11.70 m (spec 8.64 / 11.58) | — | span +1 % |
-| Height | PASS | fin top 46.0 mm = 3.31 m above keel; matches N8407W / N218L side photos; on gear (≈ 5° nose-up) this is consistent with the published 3.05 m | — | sister-ship photos, not N8421B itself |
+| Height | PASS | fin top 46.0 mm = 3.31 m above keel; matches N8407W / N218L side photos and the AOPA 1986 tail description; on gear (≈ 5° nose-up) this is consistent with the published 3.05 m | — | sister-ship photos, not N8421B itself |
 | Livery | PASS WITH LIMITATIONS | matches 1995 photo (left side) | cream → white | right side, registration not photo-verified |
 | Physical print | NOT VERIFIED | no test print | — | print shop's responsibility |
 
