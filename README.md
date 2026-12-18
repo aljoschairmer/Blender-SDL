@@ -2,6 +2,8 @@
 
 Print-ready files and documentation for a 1:72 model of the Lake LA-250 Renegade amphibian N8421B.
 
+**Interactive 3D view:** https://aljoschairmer.github.io/Blender-SDL/ (`index.html`, model in `web/N8421B.glb`)
+
 | File / folder | Content |
 |---|---|
 | `N8421B_Lake_Renegade_1-72_PRINT_READY.zip` | **Send this to the print shop**: 6 STL files (mm, 1 of each), parts list, print spec (DE/EN), assembly image |
