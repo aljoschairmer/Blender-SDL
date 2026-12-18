@@ -1,0 +1,84 @@
+# N8421B Lake LA-250 Renegade 1:72: final audit report
+
+Date: 18 Dec 2026 · Blender 4.3.2 · Built from the original model `N8421B_1-72.blend` (kept unchanged in the history of branch `claude/serene-cray-a7gx3f`).
+
+## 1. Summary for a beginner
+- **Will the colours print?** No. A resin printer prints in one colour. You will collect a **plain white (or grey) model**. The colours exist only in the Blender file and the renders. Colour formats (3MF/OBJ with textures) are not used by normal resin print shops, so they are not supplied.
+- **What you will receive:** six matte one-colour parts (fuselage, 2 wings, propeller, spare propeller, stand), washed and cured, with small support marks underneath. Assembly takes about 15 minutes with superglue.
+- **Recommended material:** **ABS-like (tough) standard resin in white**. It is less brittle than standard resin and fine for 1:72 detail. A white model already matches the real aircraft's base colour. **Fallback:** standard grey resin (then prime and paint white).
+- **Simplest finish:** white resin → glue → windows in navy with a fine brush or paint pen → clear-waterslide decals from `decals/`. The cheatline stripes are optional (masking tape + navy/blue). The model looks good without them.
+- **Professional painting** of this livery would likely cost about €80–200 (estimate, not a quote), which is beyond the budget. Ask the print shop for an optional quote only.
+
+## 2. What was wrong and what was fixed
+
+| # | Finding | Evidence | Visible at 1:72? | Action |
+|---|---|---|---|---|
+| 1 | **Fin about 28 % too tall**: fin top 46.0 mm above keel = 3.31 m | side photo of sister LA-250 N124L scaled on the boom and cabin roof (both match the model): fin top ≈ 2.56 m above keel; published height 3.05 m *on gear* minus ≈ 0.4 m keel clearance ≈ 2.65 m | **Yes**, side view | **Fixed**: fin and stabiliser scaled down above the boom top (z > 20.8 mm), fin top now **35.8 mm = 2.58 m**; tailplane moved down with it (`renders/03_before_after_fin.png`) |
+| 1b | Hull V-bottom has two large openings (x≈8–44 mm and 57–76 mm) | sections, under-side renders | yes, from below | **Kept as in the original** (owner's decision). A closed/smoothed bottom was built and tested, then reverted on request. The openings also drain the hollow fuselage |
+| 2 | Stand pin round, so the model could rotate | geometry | handling | **Fixed**: D-flat on pin plus matching rib in socket, 0.2 mm clearance |
+| 3 | Paint base cream/ivory; the c.1995 photo shows white | airport-data photo 435216 | yes (renders) | **Fixed** in Blender (material + textures) |
+| 4 | No spare for the most fragile part | — | — | **Added** `06_Propeller_SPARE` |
+| 5 | Propeller suspected undersized (bounding box 23 mm) | measured tip radius about the axis: **Ø27.0 mm = 76.5 in**; TCDS: 3-blade, 76 in | — | **No change needed**: correct |
+
+**How accurate was the original?** Overall good. Length 120.0 mm = 8.64 m (Jane's: 8.64 m ✓). Span 162.5 mm = 11.70 m (spec 11.58 m, +1 %). It has the 3-blade 76 in propeller, the pylon engine with "Lake 250" nacelle, the window layout (windscreen + large + small aft window, as in the photo), and a livery matching the only known photo. The one clear shape error was the fin height (fixed). The open hull bottom is kept as designed in the original.
+
+## 3. Research (time-boxed, 1 pass)
+- N8421B = Aerofab "LAKE 250" (LA-250 Renegade), **s/n 86**, airworthiness date 1989-03-10. Built as 6-place (s/n ≥5). FAA status: deregistered 2017 per airport-data (conflicting mirror).
+- Model differences vs LA-4-200 (FAA TCDS 1A13): longer hull, larger tail, IO-540 250 hp, 3-blade 76 in prop, cargo door.
+
+| Source | Shows | Reliability |
+|---|---|---|
+| https://airport-data.com/aircraft/N8421B.html | registry snapshot, s/n 86 | medium |
+| https://image.airport-data.com/aircraft/435216.jpg | **only photo of N8421B**, c.1995, left front ¾: white, navy/blue/navy cheatline, "RENEGADE", "Lake 250" on nacelle, fin stripes | high for scheme, date approximate |
+| https://flightaware.com/resources/registration/N8421B | registry mirror | medium, conflicts |
+| https://seabee.info/pdf/TCDS-1A13_Rev_27.pdf | FAA TCDS: engine, prop, model differences | high |
+| https://en.wikipedia.org/wiki/Lake_Renegade | dimensions (Jane's 84–85) | medium-high |
+| https://www.avweb.com/features/lake-amphibian/ | 6 seats, larger tail | medium |
+
+Feature status: shape and livery **verified-N8421B** (one photo, left side). Propeller and dimensions **verified-LA-250**. Registration position, size and font are a **reconstruction** (not visible in any photo found).
+
+## 4. Cost and material
+
+| Part | Original cm³ | Final cm³ |
+|---|---|---|
+| 01 Fuselage | 10.85 | 10.46 (−0.39, smaller fin) |
+| 02 / 03 Wings | 3.40 + 3.40 | unchanged |
+| 04 Propeller | 0.13 | unchanged |
+| 05 Stand | 2.72 | 2.72 |
+| 06 Spare propeller | — | 0.13 |
+| **Total net** | **20.50 cm³** | **20.24 cm³ (incl. spare prop)** |
+
+- About 20 ml resin net plus an estimated 30–50 % for supports (≈ 26–30 ml). Weight ≈ 23 g.
+- Material alone is only ≈ €3–7 (published standard-resin cost ≈ $0.09–0.20/cm³). **The price is set by set-up, handling and manual support removal, not by resin.**
+- **Estimated price: €25–60 incl. VAT** for a local Vienna service (estimate; online platforms add shipping and lead time). Chance of ≤ €50: **reasonable but not guaranteed**. Hobby MSLA services are usually the cheapest.
+- Not reduced further: extra hollowing would save < 2 € and add drainage risk; the stand is already a thin ring.
+
+## 5. QC table
+
+| Item | Result | Evidence | Correction | Remaining limitation |
+|---|---|---|---|---|
+| STL = Blender final | PASS | fresh re-export SHA-256 identical to ZIP files (6/6) | — | — |
+| Units / scale | PASS | re-imported: 119.95 × 162.53 × 72.23 mm assembled | — | — |
+| Watertight / manifold / single solid | PASS | trimesh: all 6 watertight, consistent winding, 1 shell each | — | 4 near-zero-area tris left; slicers ignore them |
+| Sealed voids | PASS | 1 shell; cavity open through the original V-bottom openings, wing slots and socket | — | — |
+| Wall thickness | PASS WITH LIMITATIONS | median 1.7 mm fuselage; < 0.6 mm on 1.7 % of samples (chine spray rails, window frames) | — | short supported details ~0.5 mm |
+| Propeller | PASS WITH LIMITATIONS | Ø27.0 mm, 3 blades, min ≈ 0.84 mm | spare added | fragile by nature |
+| Part fit | PASS | no overlaps; pin clearance 0.20 mm | key added | — |
+| Stability | PASS | COM inside base, 19.2 mm margin | — | — |
+| Length / span | PASS | 8.64 m / 11.70 m (spec 8.64 / 11.58) | — | span +1 % |
+| Height | PASS WITH LIMITATIONS | fin top 35.8 mm = 2.58 m vs ≈ 2.56–2.65 m (N124L photo; published 3.05 m on gear) | fin 46.0 → 35.8 mm | sister-ship photo, not N8421B; pylon/prop hub may be ≈ 5 mm (0.4 m) high, NOT changed |
+| Livery | PASS WITH LIMITATIONS | matches 1995 photo (left side) | cream → white | right side, registration not photo-verified |
+| Physical print | NOT VERIFIED | no test print | — | print shop's responsibility |
+
+## 6. Remaining uncertainties
+1. Engine pylon height: the N124L photo suggests the prop hub sits ≈ 1.9 m above keel vs 2.33 m in the model. Not changed (one sister-ship photo only); can be lowered on request.
+2. Registration position, size, colour and font on N8421B.
+3. Exact cheatline shape on the right side.
+4. Hull V-bottom stays open as in the original model (not like the real aircraft's closed planing bottom).
+
+## 7. Assembly
+1. Wash hands, dry-fit everything first. Never force: sand the tab lightly if tight.
+2. Wings (02 left, 03 right): push the root tabs into the fuselage slots, add a drop of thin superglue (CA).
+3. Propeller (04): pin into the rear of the nacelle, glue. Keep 06 as a spare.
+4. Stand (05): the D-shaped pin goes into the socket under the hull, flat side to the rear. Glue.
+5. Optional painting: windows navy; decals (print `decals/N8421B_decals_1-72.pdf` at 100 % on **clear** waterslide paper, seal with clear spray, soak 20 s, slide on; see `decals/N8421B_placement_guide.png`).
