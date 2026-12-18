@@ -1,0 +1,499 @@
+{
+ "_doc": "Manual landmark readings (pixel coords in the original photo files, x right, y down). Side views, left side of aircraft, nose to the left. Readings by eye on grid crops, +-2..4 px. Photos are not stored in the repo; see REFERENCES.md for sources.",
+ "n1402c_flight_2015": {
+  "file": "airport-data N1402C 2015-04-26 LAL (1518x1000), gear up, canopy closed, camera slightly below",
+  "nose_tip": [
+   106,
+   580
+  ],
+  "canopy_start": [
+   337,
+   508
+  ],
+  "roof_front": [
+   445,
+   442
+  ],
+  "roof_top": [
+   495,
+   439
+  ],
+  "roof_545": [
+   545,
+   441
+  ],
+  "roof_595": [
+   595,
+   444
+  ],
+  "roof_645": [
+   645,
+   449
+  ],
+  "door_post_base": [
+   456,
+   545
+  ],
+  "sidewin_fb": [
+   467,
+   516
+  ],
+  "sidewin_rt": [
+   572,
+   466
+  ],
+  "nac_front": [
+   579,
+   292
+  ],
+  "nac_top": [
+   680,
+   252
+  ],
+  "nac_rear_top": [
+   810,
+   272
+  ],
+  "nac_bottom": [
+   710,
+   342
+  ],
+  "spinner_tip": [
+   896,
+   312
+  ],
+  "hub": [
+   825,
+   303
+  ],
+  "blade_up_tip": [
+   846,
+   162
+  ],
+  "pylon_le_top": [
+   635,
+   340
+  ],
+  "pylon_le_base": [
+   640,
+   452
+  ],
+  "deck_870": [
+   870,
+   465
+  ],
+  "deck_1000": [
+   1000,
+   450
+  ],
+  "fin_le_root": [
+   1085,
+   432
+  ],
+  "fin_le_1160": [
+   1160,
+   340
+  ],
+  "fin_le_1200": [
+   1200,
+   295
+  ],
+  "fin_top_front": [
+   1290,
+   175
+  ],
+  "fin_top_rear": [
+   1392,
+   172
+  ],
+  "stab_le_root": [
+   1237,
+   287
+  ],
+  "rudder_te_top": [
+   1378,
+   315
+  ],
+  "rudder_te_bottom": [
+   1362,
+   510
+  ],
+  "tail_bottom_corner": [
+   1342,
+   518
+  ],
+  "tailbot_1250": [
+   1250,
+   535
+  ],
+  "tailbot_1150": [
+   1150,
+   550
+  ],
+  "tailbot_1050": [
+   1050,
+   565
+  ],
+  "tailbot_900": [
+   900,
+   590
+  ],
+  "step_corner": [
+   735,
+   640
+  ],
+  "afterbody_960": [
+   960,
+   580
+  ],
+  "forebody_keel_600": [
+   600,
+   657
+  ],
+  "nose_top_145": [
+   145,
+   549
+  ],
+  "nose_top_195": [
+   195,
+   535
+  ],
+  "nose_top_245": [
+   245,
+   522
+  ],
+  "nose_top_295": [
+   295,
+   514
+  ],
+  "chine_145": [
+   145,
+   585
+  ],
+  "chine_245": [
+   245,
+   604
+  ],
+  "chine_345": [
+   345,
+   619
+  ],
+  "chine_445": [
+   445,
+   622
+  ]
+ },
+ "n8407w_2018": {
+  "file": "airport-data N8407W 2018-04-12 KLAL (1549x1000), gear down, hatches open, ground-level telephoto",
+  "nose_tip": [
+   139,
+   515
+  ],
+  "canopy_start": [
+   347,
+   464
+  ],
+  "door_post_base": [
+   433,
+   499
+  ],
+  "nose_top_200": [
+   200,
+   482
+  ],
+  "nose_top_250": [
+   250,
+   472
+  ],
+  "nose_top_300": [
+   300,
+   465
+  ],
+  "nac_front": [
+   579,
+   255
+  ],
+  "nac_top": [
+   635,
+   234
+  ],
+  "nac_top_760": [
+   760,
+   240
+  ],
+  "nac_rear_top": [
+   800,
+   252
+  ],
+  "nac_bottom_front": [
+   660,
+   322
+  ],
+  "nac_bottom": [
+   785,
+   335
+  ],
+  "spinner_tip": [
+   890,
+   305
+  ],
+  "hub": [
+   820,
+   302
+  ],
+  "blade_up_tip": [
+   860,
+   169
+  ],
+  "pylon_le_top": [
+   645,
+   322
+  ],
+  "pylon_le_base": [
+   650,
+   380
+  ],
+  "pylon_te_top": [
+   790,
+   335
+  ],
+  "pylon_te_base": [
+   745,
+   435
+  ],
+  "deck_950": [
+   950,
+   440
+  ],
+  "fin_le_root": [
+   1070,
+   427
+  ],
+  "fin_top_front": [
+   1282,
+   197
+  ],
+  "fin_top_rear": [
+   1382,
+   200
+  ],
+  "fin_te_above_stab": [
+   1375,
+   275
+  ],
+  "stab_le_root": [
+   1185,
+   300
+  ],
+  "stab_tip_near": [
+   1342,
+   282
+  ],
+  "stab_tip_far": [
+   1397,
+   314
+  ],
+  "rudder_te_top": [
+   1357,
+   330
+  ],
+  "rudder_te_bottom": [
+   1345,
+   525
+  ],
+  "tail_bottom_corner": [
+   1310,
+   537
+  ],
+  "tail_skid": [
+   1215,
+   552
+  ],
+  "tailbot_1100": [
+   1100,
+   555
+  ],
+  "tailbot_950": [
+   950,
+   575
+  ],
+  "nose_axle": [
+   255,
+   618
+  ],
+  "nose_tyre_dia_px": 49.5,
+  "main_axle_near": [
+   659,
+   613
+  ],
+  "main_tyre_dia_px": 58.6,
+  "ground": [
+   0,
+   642
+  ]
+ },
+ "n218l_2023": {
+  "file": "airport-data N218L 2023-03-29 KLAL (1656x1000), RIGHT side (nose to the right: mirror x), gear down, hatches open, taxiing",
+  "mirror": true,
+  "nose_tip": [
+   1517.5,
+   505
+  ],
+  "canopy_start": [
+   1260,
+   455
+  ],
+  "door_post_base": [
+   1161,
+   500
+  ],
+  "sidewin_fb": [
+   1140,
+   485
+  ],
+  "sidewin_rt": [
+   1025,
+   427.5
+  ],
+  "roof_1070": [
+   1070,
+   400
+  ],
+  "nose_top_1350": [
+   1350,
+   457.5
+  ],
+  "nose_top_1425": [
+   1425,
+   465
+  ],
+  "nose_top_1475": [
+   1475,
+   475
+  ],
+  "nac_front": [
+   996,
+   245
+  ],
+  "nac_top": [
+   960,
+   217.5
+  ],
+  "nac_rear_top": [
+   760,
+   245
+  ],
+  "nac_bottom": [
+   885,
+   320
+  ],
+  "nac_bottom_front": [
+   980,
+   305
+  ],
+  "nac_bottom_rear": [
+   775,
+   332.5
+  ],
+  "spinner_tip": [
+   674,
+   305
+  ],
+  "hub": [
+   750,
+   291
+  ],
+  "pylon_le_top": [
+   947.5,
+   315
+  ],
+  "pylon_le_base": [
+   947.5,
+   375
+  ],
+  "pylon_te_top": [
+   787.5,
+   335
+  ],
+  "pylon_te_base": [
+   855,
+   437.5
+  ],
+  "hump_top": [
+   1015,
+   370
+  ],
+  "hump_front": [
+   1080,
+   372
+  ],
+  "deck_560": [
+   560,
+   452.5
+  ],
+  "fin_le_root": [
+   490,
+   445
+  ],
+  "fin_top_front": [
+   265,
+   201
+  ],
+  "fin_top_rear": [
+   154,
+   209
+  ],
+  "fin_te_above_stab": [
+   200,
+   282.5
+  ],
+  "stab_le_root": [
+   320,
+   307.5
+  ],
+  "stab_tip_far": [
+   129,
+   330
+  ],
+  "stab_tip_near": [
+   365,
+   304
+  ],
+  "rudder_te_top": [
+   185,
+   350
+  ],
+  "rudder_te_bottom": [
+   237.5,
+   555
+  ],
+  "tail_bottom_corner": [
+   270,
+   567.5
+  ],
+  "tail_skid": [
+   340,
+   577.5
+  ],
+  "tailbot_560": [
+   560,
+   585
+  ],
+  "keel_1000": [
+   1000,
+   625
+  ],
+  "forefoot_1350": [
+   1350,
+   590
+  ],
+  "forefoot_1450": [
+   1450,
+   550
+  ],
+  "forefoot_1500": [
+   1500,
+   530
+  ]
+ }
+}
