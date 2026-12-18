@@ -1,7 +1,7 @@
 """Lake LA-250 Renegade N8421B, V2 geometry, built from scratch.
 
 All dimensions are full size in metres, from v2/reference/measurements.md:
-x aft from the nose tip, y to port, z up from the forebody keel at the step;
+x aft from the nose tip, y to starboard (right-handed, as Blender and slicers read the STL), z up from the forebody keel at the step;
 canopy base level. Each component is a closed triangle mesh (trimesh). Booleans
 use manifold3d, so the results are watertight.
 """
@@ -229,7 +229,9 @@ def propeller():
             af = np.array([[0.5 * np.cos(a) * ch, 0.5 * th * np.sin(a)] for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)])
             # af: (chordwise, thickness); rotate by pitch angle in the (tangential, axial) plane
             tang = af[:, 0] * np.cos(twist) - af[:, 1] * np.sin(twist); axial = af[:, 0] * np.sin(twist) + af[:, 1] * np.cos(twist)
-            secs.append(np.c_[xp + axial, r * np.cos(ang) - tang * np.sin(ang), THRUST_Z + r * np.sin(ang) + tang * np.cos(ang)])
+            # Lycoming IO-540-C4B5 is standard rotation (no 'L'): clockwise seen from the accessory end, which faces
+            # forward in this pusher, so counter-clockwise seen from behind. Blade pitch set for that sense.
+            secs.append(np.c_[xp + axial, r * np.cos(ang) + tang * np.sin(ang), THRUST_Z + r * np.sin(ang) - tang * np.cos(ang)])
         # Q-tip: two sections bending aft
         last = secs[-1]; c = last.mean(0); rad = np.array([0, np.cos(ang), np.sin(ang)])
         for (dr, dx, sc) in [(0.04, 0.015, 0.9), (0.065, 0.05, 0.75), (0.075, 0.09, 0.6)]:
@@ -275,8 +277,8 @@ def main_wheel(side=1):
 def assemble():
     parts = dict(hull=hull(), fin=fin(), stab=stab(), pylon=pylon(), nacelle=nacelle(), spinner=spinner(),
                  wing_center=wing_panel(-0.70, 0.70, 1, n=6, tip_cap=False),
-                 wing_L=wing_panel(0.70, WING['tip_y'], 1), wing_R=wing_panel(0.70, WING['tip_y'], -1),
-                 float_L=wing_float(1), float_R=wing_float(-1), prop=propeller(),
+                 wing_L=wing_panel(0.70, WING['tip_y'], -1), wing_R=wing_panel(0.70, WING['tip_y'], 1),
+                 float_L=wing_float(-1), float_R=wing_float(1), prop=propeller(),
                  wheel_L=main_wheel(1), wheel_R=main_wheel(-1))
     return parts
 

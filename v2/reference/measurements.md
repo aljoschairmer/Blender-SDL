@@ -94,9 +94,11 @@ From the all-aero silhouette three-view: low resolution, proportions only, scale
 | Panel lines | engraved 0.25 mm wide × 0.15 mm deep on the model | printable minimum |
 | Afterbody deadrise | 24° | **NOT VERIFIED** |
 | Wing incidence | 3° | **NOT VERIFIED** |
+| Propeller sense | counter-clockwise seen from behind | derived: IO-540-C4B5 is a standard-rotation engine (clockwise from the accessory end, which faces forward in the pusher); not checked on a photo |
+| Axes | x aft, y to starboard, z up (right-handed, as Blender and slicers read the STL); left wing / port side is −y | |
 | Pose | gear retracted, canopy closed, hull bottom closed, model on a stand | agreed with the user |
 | Hollowing | hull cavities x 0.75 → 3.25 and 4.70 → 6.70, wall 1.6 mm (model), 4 drains Ø 2.0 mm in the keel | resin saving; all other parts solid |
-| Livery | V1 N8421B scheme carried over: hull by a cubic least-squares map through 34 landmarks (keeps the cheatlines straight; up to ≈ 2 mm local misfit at the step), fin by thin-plate spline; "Lake 250" redrawn in a bold italic serif as on the N8421B photo | `build/livery.py` |
+| Livery | V1 N8421B scheme carried over: hull by a cubic least-squares map through 33 landmarks on the chine line, deck and windows (keeps the cheatlines straight, lower cheatline on the chine as in V1; up to ≈ 2.7 mm local misfit at the V1 window corners), fin by thin-plate spline; "Lake 250" redrawn in a bold italic serif as on the N8421B photo | `build/livery.py` |
 
 ## 6. Open points / conflicts
 - **Height 10 ft (3.048 m)** in AOPA/SPA is ground → fin top with the gear down. N8407W on the ground gives ≈ 3.02 m, consistent. In flight pose the model uses keel → fin top ≈ 3.2 m, from three consistent photos. The three-view suggests 3.35–3.44, but it is not an LA-250-specific drawing: **NOT VERIFIED**.

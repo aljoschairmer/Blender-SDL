@@ -61,7 +61,7 @@ def build(out):
     P['nacelle'] = G.diff(P['nacelle'], D.nacelle_cutters())
     P['fin'] = G.diff(P['fin'], D.fin_cutters(P['fin']))
     P['stab'] = G.diff(P['stab'], D.stab_cutters(P['stab']))
-    for s, k in ((1, 'wing_L'), (-1, 'wing_R')):
+    for s, k in ((-1, 'wing_L'), (1, 'wing_R')):
         P[k] = G.diff(P[k], D.wing_cutters(P[k], s))
     Q = {k: mm(v) for k, v in P.items()}
 
@@ -70,7 +70,7 @@ def build(out):
     xc = (le + 0.30 * ch * np.cos(a)) * S; zc = (zle - 0.30 * ch * np.sin(a) + 0.0375 * ch) * S
     tongue_e = (7.0, 4.0, 1.6); slot_e = (7.0 + 2 * CL, 4.3, 1.6 + 2 * CL)
     wings = {}
-    for s, k, f in ((1, 'wing_L', 'float_L'), (-1, 'wing_R', 'float_R')):
+    for s, k, f in ((-1, 'wing_L', 'float_L'), (1, 'wing_R', 'float_R')):
         tg = box([xc, s * (yr - tongue_e[1] / 2 + 0.05), zc], tongue_e, a)
         wings[k] = G.union([Q[k], Q[f], tg])
     slots = [box([xc, s * (yr - slot_e[1] / 2 + 0.01), zc], slot_e, a) for s in (1, -1)]

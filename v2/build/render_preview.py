@@ -33,7 +33,7 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.ob
 C = Vector((4.3, 0, 1.3))
 V = {'hero': ((-4.5, 11.0, 4.0), 'PERSP', 0), 'side': ((4.3, 30, 1.45), 'ORTHO', 9.4), 'front': ((-30, 0, 1.3), 'ORTHO', 12.4),
      'top': ((4.3, 0, 30), 'ORTHO', 12.4), 'rear': ((16, -9, 5), 'PERSP', 0), 'below': ((0.5, 8, -4.5), 'PERSP', 0),
-     'cu_cabin_L': ((1.2, 5.0, 2.2), 'PERSP', 0, (2.4, 0, 1.0)), 'cu_cabin_R': ((1.4, -5.0, 2.0), 'PERSP', 0, (2.6, 0, 1.0)),
+     'cu_cabin_L': ((1.2, -5.0, 2.2), 'PERSP', 0, (2.4, 0, 1.0)), 'cu_cabin_R': ((1.4, 5.0, 2.0), 'PERSP', 0, (2.6, 0, 1.0)),   # +y = starboard
      'cu_tail': ((6.0, 5.5, 3.8), 'PERSP', 0, (8.0, 0, 2.2)), 'cu_nac': ((0.4, 3.0, 3.4), 'PERSP', 0, (3.4, 0, 2.4)),
      'cu_wing': ((3.0, 5.0, 5.5), 'PERSP', 0, (4.3, 3.5, 1.2))}
 for v in views:

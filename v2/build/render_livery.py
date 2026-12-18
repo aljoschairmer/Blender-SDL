@@ -1,0 +1,92 @@
+"""Blender: V2 print parts (mm) with the V2 livery textures, rendered as the finished model.
+Texture mapping as V1: u = 0.0075 x + 0.025, v = 0.01875 z + 0.0375 (model mm), per side.
+Port (-y) faces use *0.png, starboard (+y) faces *1.png. Glazing, tyres and prop by face position.
+blender -b -P render_livery.py -- <stl_dir> <tex_dir> <out_dir> [views] [samples]"""
+import bpy, bmesh, sys, os, math
+from mathutils import Vector
+argv = sys.argv[sys.argv.index('--') + 1:]
+sdir, tdir, out = argv[:3]
+views = argv[3].split(',') if len(argv) > 3 else ['hero_L', 'hero_R', 'side_L', 'side_R', 'top', 'front']
+spp = int(argv[4]) if len(argv) > 4 else 64
+os.makedirs(out, exist_ok=True)
+S = 1000 / 72; SU, CU, SV, CV = 0.0075, 0.025, 0.01875, 0.0375
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+
+def pmat(name, rgb, rough=0.4, img=None, metal=0.0, coat=0.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    b.inputs['Coat Weight'].default_value = coat
+    if img:
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(tdir, img)); t.extension = 'EXTEND'
+        t.interpolation = 'Cubic'; nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    else: b.inputs['Base Color'].default_value = (*rgb, 1)
+    return m
+M = dict(white=pmat('white', (0.80, 0.80, 0.77), 0.35, coat=0.3), glass=pmat('glass', (0.02, 0.025, 0.035), 0.08, coat=1.0),
+         tyre=pmat('tyre', (0.03, 0.03, 0.03), 0.8), prop=pmat('prop', (0.04, 0.04, 0.045), 0.45),
+         stand=pmat('stand', (0.10, 0.10, 0.11), 0.5))
+for k in ('body0', 'body1', 'engine0', 'engine1', 'float0', 'float1'):
+    M[k] = pmat(k, None, 0.35, img=k + '.png', coat=0.3)
+
+GLASS = bpy.data.images.load(os.path.join(tdir, 'glass.png'))
+def add_glass(m):
+    """mix the paint with dark glazing where glass.png (same UV) is black."""
+    nt = m.node_tree; paint = nt.nodes['Principled BSDF']; outn = nt.nodes['Material Output']
+    g = nt.nodes.new('ShaderNodeBsdfPrincipled'); g.inputs['Base Color'].default_value = (0.015, 0.02, 0.03, 1)
+    g.inputs['Roughness'].default_value = 0.05; g.inputs['Coat Weight'].default_value = 1.0
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = GLASS; t.extension = 'EXTEND'
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(t.outputs['Color'], mix.inputs['Fac']); nt.links.new(g.outputs['BSDF'], mix.inputs[1])
+    nt.links.new(paint.outputs['BSDF'], mix.inputs[2]); nt.links.new(mix.outputs['Shader'], outn.inputs['Surface'])
+M['white_fus'] = pmat('white_fus', (0.80, 0.80, 0.77), 0.35, coat=0.3)
+for k in ('white_fus', 'body0', 'body1'): add_glass(M[k])
+
+def classify(o, part):
+    me = o.data; bm = bmesh.new(); bm.from_mesh(me); uv = bm.loops.layers.uv.new('UV')
+    names = list(M); [me.materials.append(M[n]) for n in names]; idx = {n: i for i, n in enumerate(names)}
+    for f in bm.faces:
+        c = f.calc_center_median(); n = f.normal; x, y, z = c
+        side = '0' if n.y < 0 else '1'; mat = 'white'
+        if part == 'fus':
+            if math.hypot(x - 4.02 * S, z - 0.36 * S) < 0.225 * S and abs(n.y) > 0.6 and abs(y) > 0.3 * S: mat = 'tyre'
+            elif z > 27.5 and 38 < x < 70:
+                if abs(n.y) > 0.2: mat = 'engine' + side
+            elif x > 85 and z > 26 and abs(y) > 2.5: pass          # stabilizer: white
+            elif abs(n.y) > 0.5: mat = 'body' + side                # hull sides only, not the vee bottom (deadrise 21-24 deg)
+            else: mat = 'white_fus'
+        elif part == 'wing':
+            if abs(n.y) > 0.2 and z < 14.0: mat = 'float' + side
+        elif part == 'prop':
+            r = math.hypot(y, z - 2.32 * S); mat = 'white' if r < 0.15 * S else 'prop'
+        elif part == 'stand': mat = 'stand'
+        f.material_index = idx[mat]
+        for l in f.loops: co = l.vert.co; l[uv].uv = (SU * co.x + CU, SV * co.z + CV)
+    bm.to_mesh(me); bm.free()
+
+parts = {'01_Fuselage': 'fus', '02_Wing_Left': 'wing', '03_Wing_Right': 'wing', '04_Propeller': 'prop'}
+for k, part in parts.items():
+    bpy.ops.wm.stl_import(filepath=os.path.join(sdir, 'N8421B_V2_%s.stl' % k))
+    o = bpy.context.selected_objects[0]; o.name = k; classify(o, part)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35)); o.scale = (0.072,) * 3; o.select_set(False)
+
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
+w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.80, 0.84, 0.90, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.45
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
+sun.data.energy = 3.5; sun.data.angle = math.radians(8); sun.rotation_euler = (math.radians(40), math.radians(10), math.radians(-30))
+sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
+sc.render.resolution_x, sc.render.resolution_y = 1600, 900; sc.view_settings.view_transform = 'AgX'
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+C = Vector((4.3, 0, 1.3))
+V = {'hero_L': ((-4.5, -11.0, 4.0), 'PERSP', 0), 'hero_R': ((-4.5, 11.0, 4.0), 'PERSP', 0),
+     'side_L': ((4.3, -30, 1.45), 'ORTHO', 9.4), 'side_R': ((4.3, 30, 1.45), 'ORTHO', 9.4),
+     'front': ((-30, 0, 1.3), 'ORTHO', 12.4), 'top': ((4.3, 0, 30), 'ORTHO', 12.4), 'rear': ((16, -9, 5), 'PERSP', 0),
+     'cu_cabin_L': ((1.2, -5.0, 2.2), 'PERSP', 0, (2.4, 0, 1.0)), 'cu_tail': ((6.0, -5.5, 3.8), 'PERSP', 0, (8.0, 0, 2.2)),
+     'cu_nac': ((0.4, -3.0, 3.4), 'PERSP', 0, (3.4, 0, 2.4))}
+for v in views:
+    pos, typ, osz = V[v][:3]; cam.location = pos; cam.data.type = typ
+    if typ == 'ORTHO': cam.data.ortho_scale = osz
+    else: cam.data.lens = 50
+    tgt = Vector(V[v][3]) if len(V[v]) > 3 else (Vector((4.3, 0, 1.45)) if v.startswith('side') else C)
+    if v == 'top': cam.rotation_euler = (0, 0, math.radians(90))
+    else: cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    sc.render.filepath = os.path.join(out, v + '.png'); bpy.ops.render.render(write_still=True)

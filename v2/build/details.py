@@ -22,11 +22,11 @@ def resample(poly, step=0.01):
     return np.c_[[np.interp(t, s, poly[:, i]) for i in range(poly.shape[1])]].T
 
 def on_hull_side(xz, side=1, aft=False):
-    """surface point on the hull section at (x, z), port (side=+1) or starboard."""
+    """surface point on the hull section at (x, z), starboard (side=+1, +y) or port (side=-1)."""
     out = []
     for x, z in xz:
         sec = G.section(x, aft=aft and x > G.X_STEP)[:, 1:]
-        half = sec[: (len(sec) + 2) // 2]                     # port half: keel -> top centre, z monotone
+        half = sec[: (len(sec) + 2) // 2]                     # +y half: keel -> top centre, z monotone
         zs, ys = half[:, 1], half[:, 0]
         i = np.where((zs[:-1] - z) * (zs[1:] - z) <= 0)[0]
         i = i[0] if len(i) else len(zs) - 2
@@ -59,7 +59,7 @@ def hull_cutters(hull):
         C.append(groove(hull, on_hull_side(resample(hatch), side)))
         C.append(groove(hull, on_hull_side(resample(win), side), closed=True))
         C.append(groove(hull, on_hull_side(resample(aftwin), side), closed=True))
-    C.append(groove(hull, on_hull_side(resample(door), -1), closed=True))       # cargo door: starboard only
+    C.append(groove(hull, on_hull_side(resample(door), 1), closed=True))        # cargo door: starboard (+y) only
     # centre post / hatch split along the top centreline
     xs = np.arange(1.54, 2.34, 0.01); C.append(groove(hull, np.c_[xs, np.zeros_like(xs), G.top_c(xs)]))
     return C
@@ -93,11 +93,11 @@ def stab_cutters(stab):
         for s in (1, -1):
             ys = np.arange(0.14, S['half_span'] - 0.02, 0.02)
             C.append(groove(stab, proj(np.c_[np.full(len(ys), xh), s * ys])))
-        # port trim tab (single, AOPA 1986): inboard 0.25-0.75 m, 0.10 m chord
+        # port trim tab (single, AOPA 1986): inboard 0.25-0.75 m, 0.10 m chord; port = -y
         xt = S['le'] + S['chord'] - 0.10
-        for y in (0.25, 0.75):
+        for y in (-0.25, -0.75):
             xs = np.arange(xt, S['le'] + S['chord'] - 0.005, 0.01); C.append(groove(stab, proj(np.c_[xs, np.full(len(xs), y)])))
-        ys = np.arange(0.25, 0.75, 0.02); C.append(groove(stab, proj(np.c_[np.full(len(ys), xt), ys])))
+        ys = -np.arange(0.25, 0.75, 0.02); C.append(groove(stab, proj(np.c_[np.full(len(ys), xt), ys])))
     return C
 
 def fin_cutters(fin):

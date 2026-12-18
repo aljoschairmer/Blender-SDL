@@ -43,14 +43,24 @@ class Prof:
 def step_x(P, lo=40, hi=70):
     xs = np.arange(lo, hi, 0.1); k = np.array([P.keel(x) for x in xs]); return xs[np.argmax(np.diff(k))]
 
-def correspondences(P1, P2, win1, win2):
+def chine_z(m, x):
+    """lowest point of the flat hull side (|ny| > 0.6) near station x: the chine / spray-rail line,
+    which the lower cheatline follows on the real aircraft."""
+    c, n = m.triangles_center, m.face_normals
+    s = (np.abs(c[:, 0] - x) < 0.6) & (c[:, 1] < 0) & (c[:, 2] < 20) & (np.abs(n[:, 1]) > 0.6)
+    return float(c[s, 2].min())
+
+def correspondences(P1, P2, win1, win2, m1, m2):
     s1, s2 = step_x(P1), step_x(P2)
     e1 = P1.row(P1.keel(110) + 1.0)[1]; e2 = P2.row(P2.keel(110) + 1.0)[1]   # aft end near the keel
     A, B = [], []
-    for f in np.linspace(0.04, 0.96, 10):                       # forebody keel
-        x1, x2 = f * s1, f * s2; A.append((x1, P1.keel(x1))); B.append((x2, P2.keel(x2)))
-    for f in np.linspace(0.05, 0.95, 10):                       # afterbody keel
-        x1, x2 = s1 + 1 + f * (e1 - s1 - 1), s2 + 1 + f * (e2 - s2 - 1); A.append((x1, P1.keel(x1))); B.append((x2, P2.keel(x2)))
+    A.append((0.04 * s1, P1.keel(0.04 * s1))); B.append((0.04 * s2, P2.keel(0.04 * s2)))   # forefoot
+    for f in np.linspace(0.25, 0.95, 9):                        # forebody chine
+        x1, x2 = f * s1, f * s2; A.append((x1, chine_z(m1, x1))); B.append((x2, chine_z(m2, x2)))
+    for f in np.linspace(0.10, 0.70, 7):                        # afterbody chine
+        x1, x2 = s1 + 2 + f * (e1 - s1 - 2), s2 + 2 + f * (e2 - s2 - 2); A.append((x1, chine_z(m1, x1))); B.append((x2, chine_z(m2, x2)))
+    for f in (0.8, 0.95):                                       # aft keel
+        x1, x2 = s1 + f * (e1 - s1), s2 + f * (e2 - s2); A.append((x1, P1.keel(x1))); B.append((x2, P2.keel(x2)))
     for f in (0.05, 0.25, 0.5):                                  # nose deck
         x1, x2 = f * win1['ws'][0], f * win2['ws'][0]; A.append((x1, P1.top(x1))); B.append((x2, P2.top(x2)))
     for f in (0.25, 0.45, 0.6):                                  # aft deck (between pylon and fin)
@@ -94,6 +104,18 @@ def lake250(box_xz, font=os.path.join('/usr/share/fonts/truetype/freefont', 'Fre
         else: polys.setdefault(h[3], [None, []])[1].append(pts)
     return unary_union([Polygon(o, holes).buffer(0) for o, holes in polys.values() if o is not None])
 
+def glazing(S):
+    """Glazed areas in model mm (x, z), same both sides: hatch (windshield + hatch window) above a frame
+    line 0.08 m over the sill and 0.03 m inside the engraved outline; side and aft windows inside their outlines."""
+    from shapely.geometry import box
+    hatch = [(1.518, 1.029), (1.597, 0.942), (1.703, 0.847), (1.809, 0.800), (2.076, 0.781), (2.330, 0.776),
+             (2.344, 0.80), (2.346, 1.069), (2.348, 1.269), (2.340, 1.40), (2.34, 2.0), (1.40, 2.0)]
+    h = Polygon(hatch).buffer(-0.03, join_style=2).intersection(box(0, 0.86, 9, 9))
+    w1 = box(2.38, 0.945, 3.095, 1.295).buffer(-0.07).buffer(0.05)      # rounded, 0.02 inside the outline
+    w2 = box(3.175, 0.97, 3.35, 1.27).buffer(-0.04).buffer(0.025)
+    g = unary_union([h, w1, w2])
+    return warp_geom(g, lambda a: a * S)
+
 def rasterize(layers, path):
     """layers: list of (geom in mm, rgb). Antialiased via 4x supersampling."""
     ss = 2; W, H = TEX_W * ss, TEX_H * ss
@@ -117,7 +139,7 @@ def main(v1_fus, v1_wing, v2dir, out):
     win1 = dict(ws=(18.88, 27.25, 11.29, 19.45), side=(28.16, 40.63, 11.81, 17.85), aft=(41.97, 45.09, 12.37, 17.43))
     win2 = dict(ws=(1.555 * S, 2.34 * S, 0.78 * S, 1.42 * S), side=(2.38 * S, 3.095 * S, 0.945 * S, 1.295 * S),
                 aft=(3.175 * S, 3.35 * S, 0.97 * S, 1.27 * S))
-    A, B = correspondences(P1, P2, win1, win2)
+    A, B = correspondences(P1, P2, win1, win2, m1, m2)
     nf = 8                                                   # last 8 pairs are on the fin
     def basis(a):
         x, z = a[:, 0] / 100, a[:, 1] / 50
@@ -171,6 +193,9 @@ def main(v1_fus, v1_wing, v2dir, out):
         res[side] = dict(body=body, engine=eng, float=flo)
         for nm, grp in (('body', body), ('engine', eng), ('float', flo)):
             rasterize([(grp['navy'], NAVY), (grp['blue'], BLUE)], os.path.join(out, '%s%d.png' % (nm, 0 if side == 'L' else 1)))
+    glass = glazing(S)
+    rasterize([(glass, (0, 0, 0))], os.path.join(out, 'glass.png'))    # black = glazing (render mask)
+    res['glass'] = {'xz': {'glass': glass}}
     json.dump({s: {k: {c: mapping(g) for c, g in v.items()} for k, v in d.items()} for s, d in res.items()},
               open(os.path.join(out, 'v2_livery_xz.json'), 'w'))
     json.dump(info, open(os.path.join(out, 'livery_info.json'), 'w'), indent=1); print(info)
