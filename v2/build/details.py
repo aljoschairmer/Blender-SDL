@@ -60,9 +60,77 @@ def hull_cutters(hull):
         C.append(groove(hull, on_hull_side(resample(win), side), closed=True))
         C.append(groove(hull, on_hull_side(resample(aftwin), side), closed=True))
     C.append(groove(hull, on_hull_side(resample(door), 1), closed=True))        # cargo door: starboard (+y) only
-    # centre post / hatch split along the top centreline
-    xs = np.arange(1.54, 2.34, 0.01); C.append(groove(hull, np.c_[xs, np.zeros_like(xs), G.top_c(xs)]))
+    # nose gear door (closed, flight pose): outline on the vee bottom. The door is the large plate seen under the
+    # bow with the gear down (N8421B, N1404Y photos); plan size 1.15 x 0.40 m NOT VERIFIED
+    C.append(groove(hull, proj_up(hull, resample(rrect(0.35, 1.50, -0.20, 0.20, 0.10), 0.01)), closed=True))
+    # cowl parting lines on the nacelle are cut in nacelle_grooves()
     return C
+
+# ---------------------------------------------------------------- raised details (frames, strips)
+RW, RH = 0.024, 0.010          # canopy frame rib: 0.33 mm wide, 0.14 mm proud at 1:72
+
+def rib(mesh, pts, w=RW, h=RH, sink=0.02, normals=None):
+    """raised band along surface polyline pts; its inside half is buried `sink` below the skin."""
+    pts = np.asarray(pts, float)
+    q, _, tri = trimesh.proximity.closest_point(mesh, pts)
+    pts = q; nrm = mesh.face_normals[tri] if normals is None else np.asarray(normals, float)
+    if normals is None:                                   # smooth the facet normals along the path
+        k = np.ones(5) / 5; nrm = np.c_[[np.convolve(np.pad(nrm[:, i], 2, mode='edge'), k, 'valid') for i in range(3)]].T
+        nrm /= np.linalg.norm(nrm, axis=1)[:, None]
+    tan = np.gradient(pts, axis=0); tan /= np.linalg.norm(tan, axis=1)[:, None] + 1e-12
+    secs = []
+    for p, n, t in zip(pts, nrm, tan):
+        b = np.cross(n, t); b /= np.linalg.norm(b) + 1e-12
+        o, i = p + n * h, p - n * sink
+        secs.append(np.array([o + b * w / 2, o - b * w / 2, i - b * w / 2, i + b * w / 2]))
+    return G.loft(secs)
+
+HATCH = [(1.518, 1.029), (1.597, 0.942), (1.703, 0.847), (1.809, 0.800), (2.076, 0.781), (2.330, 0.776),
+         (2.344, 0.80), (2.346, 1.069), (2.348, 1.269), (2.340, 1.40)]
+BAR_W = 0.043                  # centre bar between the two gull-wing hatches: 0.6 mm wide at 1:72
+
+def glass_outline():
+    """hatch glazing in side view (x, z), identical to livery.glazing(): 0.03 m inside the hatch outline
+    and above a frame line at z 0.86."""
+    from shapely.geometry import Polygon, box
+    return Polygon(HATCH + [(2.34, 2.0), (1.40, 2.0)]).buffer(-0.03, join_style=2).intersection(box(0, 0.86, 9, 9))
+
+def canopy_ribs(hull):
+    """raised hatch-window frame around the glazing (both sides) and the centre bar on the top."""
+    C = []
+    ring = np.array(glass_outline().buffer(RW / 2 + 0.002, join_style=2).exterior.coords)
+    ring = resample(ring, 0.008)
+    keep = ring[:, 1] < G.top_c(ring[:, 0]) - 0.006
+    i0 = np.argmin(keep);  ring, keep = np.roll(ring, -i0, 0), np.roll(keep, -i0)   # start inside the dropped top part
+    run = ring[keep]
+    for side in (1, -1):
+        P = on_hull_side(run, side)
+        a = P[0] * [1, 0, 0] + [0, 0, float(G.top_c(P[0, 0]))]; b = P[-1] * [1, 0, 0] + [0, 0, float(G.top_c(P[-1, 0]))]
+        a[1] = side * BAR_W / 2; b[1] = side * BAR_W / 2                           # close onto the centre bar
+        ea = np.linspace(a, P[0], 12)[:-1]; eb = np.linspace(P[-1], b, 12)[1:]
+        C.append(rib(hull, np.r_[ea, P, eb]))
+    xs = np.arange(1.525, 2.345, 0.008)
+    top = np.c_[xs, np.zeros_like(xs), G.top_c(xs)]
+    C.append(rib(hull, top, w=BAR_W, h=0.013, normals=np.tile([0, 0, 1.0], (len(xs), 1))))
+    return C
+
+def keel_strip():
+    """forebody keel strip, bow to step: 0.5 mm wide, 0.14 mm proud (typical; NOT VERIFIED for N8421B)."""
+    xs = np.arange(0.20, G.X_STEP - 0.03, 0.01); zk = G.keel_fore(xs); dz = np.gradient(zk, xs)
+    n = np.c_[dz, np.zeros_like(xs), -np.ones_like(xs)]; n /= np.linalg.norm(n, axis=1)[:, None]
+    P = np.c_[xs, np.zeros_like(xs), zk]
+    tan = np.gradient(P, axis=0); tan /= np.linalg.norm(tan, axis=1)[:, None]
+    secs = []
+    for p, nn, t in zip(P, n, tan):
+        b = np.cross(nn, t); b /= np.linalg.norm(b)
+        o, i = p + nn * 0.010, p - nn * 0.03
+        secs.append(np.array([o + b * 0.0175, o - b * 0.0175, i - b * 0.0175, i + b * 0.0175]))
+    return G.loft(secs)
+
+def proj_up(mesh, pxy):
+    o = np.c_[pxy, np.full(len(pxy), -2.0)]
+    loc, ir, _ = mesh.ray.intersects_location(o, np.tile([0, 0, 1.0], (len(o), 1)), multiple_hits=False)
+    res = np.full((len(o), 3), np.nan); res[ir] = loc; return res[~np.isnan(res[:, 0])]
 
 def wing_cutters(panel, side=1, y_in=0.70, y_split=3.90, y_end=5.62):
     """hinge line at 75 % chord plus spanwise ends, engraved on upper and lower skins."""
@@ -117,3 +185,43 @@ def nacelle_cutters():
     for y in (0.20, -0.20):
         c = trimesh.creation.cylinder(radius=0.06, height=0.20, sections=24); c.apply_translation([4.42, y, 2.08 - 0.05]); outs.append(c)
     return [up, lo] + outs
+
+def nacelle_grooves(nac):
+    """cowl parting lines seen on N1402C (and faintly on N8421B): a vertical joint at x 3.75 and the
+    upper/lower split at z 2.28 on each side (positions read from one photo each, NOT VERIFIED)."""
+    C = []
+    for side in (1, -1):
+        zs = np.arange(2.10, 2.70, 0.01)
+        o = np.c_[np.full(len(zs), 3.75), np.full(len(zs), side * 2.0), zs]
+        loc, ir, _ = nac.ray.intersects_location(o, np.tile([0, -side, 0.0], (len(o), 1)), multiple_hits=False)
+        C.append(groove(nac, loc[np.argsort(ir)]))
+        xs = np.arange(3.22, 4.72, 0.01)
+        o = np.c_[xs, np.full(len(xs), side * 2.0), np.full(len(xs), 2.28)]
+        loc, ir, _ = nac.ray.intersects_location(o, np.tile([0, -side, 0.0], (len(o), 1)), multiple_hits=False)
+        C.append(groove(nac, loc[np.argsort(ir)]))
+    # over the top between the two side joints
+    ys = np.arange(-0.48, 0.481, 0.01)
+    o = np.c_[np.full(len(ys), 3.75), ys, np.full(len(ys), 4.0)]
+    loc, ir, _ = nac.ray.intersects_location(o, np.tile([0, 0, -1.0], (len(o), 1)), multiple_hits=False)
+    C.append(groove(nac, loc[np.argsort(ir)]))
+    return C
+
+# pylon side vent: small dark rectangular opening high on each side of the pylon (N8421B photo);
+# position/size read from that oblique photo, NOT VERIFIED. Recess 0.3 mm deep at 1:72.
+VENT = dict(x0=4.03, x1=4.20, z0=1.68, z1=1.92, depth=0.022)
+
+def pylon_cutters(pylon):
+    C = []; V = VENT; zc = (V['z0'] + V['z1']) / 2; floor = {}
+    for side in (1, -1):
+        P = []
+        for x in (V['x0'], V['x1']):
+            loc, _, _ = pylon.ray.intersects_location([[x, side * 2.0, zc]], [[0, -side, 0.0]], multiple_hits=False)
+            P.append(loc[0, :2])
+        P = np.array(P); d = P[1] - P[0]; L = np.linalg.norm(d); d /= L
+        n = np.array([-d[1], d[0]]); n *= np.sign(n[1] * side)
+        T = 0.3; c = P.mean(0) + n * (T / 2 - V['depth'])
+        b = trimesh.creation.box(extents=[L, T, V['z1'] - V['z0']])
+        b.apply_transform(trimesh.transformations.rotation_matrix(np.arctan2(d[1], d[0]), [0, 0, 1]))
+        b.apply_translation([c[0], c[1], zc]); C.append(b)
+        floor[side] = (np.abs(P[:, 1]) - V['depth']).tolist()
+    return C, floor

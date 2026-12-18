@@ -104,7 +104,8 @@ DEADRISE_AFT = np.radians(24.0)        # NOT VERIFIED (typical, consistent with 
 sheer = pchip([[0.0, 0.58], [0.6, 0.68], [1.2, 0.76], [1.6, 0.78], [3.2, 0.78], [3.8, 0.95], [4.6, 1.02],
                [5.5, 1.10], [6.5, 1.22], [7.5, 1.05], [8.36, 1.00]])
 crown_n = pchip([[0.0, 2.2], [1.2, 2.3], [1.7, 3.8], [3.1, 3.8], [3.8, 2.6], [8.4, 2.4]])
-lip = pchip([[0.0, 0.0], [0.4, 0.02], [3.6, 0.02], [4.2, 0.012], [6.0, 0.008], [8.4, 0.0]])
+# chine spray strip: a clear riveted lip in the N8421B and N1404Y photos; 0.03 m = 0.42 mm at 1:72 (width NOT VERIFIED)
+lip = pchip([[0.0, 0.0], [0.15, 0.0], [0.6, 0.03], [3.6, 0.03], [4.2, 0.015], [6.0, 0.008], [8.4, 0.0]])
 
 NB, NL, NS, NC = 10, 3, 8, 18      # points: vee bottom, chine lip, side, crown
 
@@ -190,19 +191,27 @@ def pylon():
     return loft(secs)
 
 # ---------------------------------------------------------------- nacelle + spinner
+# N8421B (photo, ~1990s): the nacelle stays box-like to a blunt aft face with a small spinner; N1402C (2015)
+# tapers into a large pointed spinner. Front and mid sections: N1402C silhouette; aft end: N8421B ratios
+# (aft face ~0.72 of the max. height, NOT VERIFIED beyond that one oblique photo).
 NAC_TOP = pchip([[3.10, 2.45], [3.15, 2.585], [3.25, 2.664], [3.35, 2.697], [3.45, 2.716], [3.6, 2.72], [3.95, 2.719],
-                 [4.05, 2.711], [4.15, 2.697], [4.35, 2.682], [4.55, 2.66], [4.65, 2.635], [4.76, 2.53]])
+                 [4.05, 2.711], [4.15, 2.697], [4.35, 2.682], [4.55, 2.668], [4.65, 2.655], [4.755, 2.62]])
 NAC_BOT = pchip([[3.10, 2.38], [3.15, 2.30], [3.25, 2.17], [3.35, 2.12], [3.45, 2.09], [3.6, 2.08], [4.35, 2.08],
-                 [4.55, 2.10], [4.65, 2.12], [4.76, 2.15]])
-NAC_W = pchip([[3.10, 0.10], [3.15, 0.60], [3.25, 0.85], [3.35, 0.95], [3.45, 1.00], [4.30, 1.00], [4.50, 0.90],
-               [4.65, 0.70], [4.76, 0.46]])
-THRUST_Z, HUB_X, SPIN_TIP = 2.32, 4.79, 5.28
+                 [4.55, 2.09], [4.65, 2.11], [4.755, 2.15]])
+NAC_W = pchip([[3.10, 0.10], [3.15, 0.60], [3.25, 0.85], [3.35, 0.95], [3.45, 1.00], [4.30, 1.00], [4.50, 0.96],
+               [4.65, 0.88], [4.755, 0.74]])
+THRUST_Z, HUB_X = 2.32, 4.79
+SPIN_BASE, SPIN_LEN, SPIN_R = 4.765, 0.21, 0.115    # small pointed spinner, N8421B photo (~0.2 m long, ~0.2 m dia.)
+SPIN_TIP = SPIN_BASE + SPIN_LEN
 
 def nacelle():
     secs = []
-    for x in np.r_[3.10, 3.12, np.linspace(3.15, 4.76, 24)]:
-        zt, zb, w = float(NAC_TOP(x)), float(NAC_BOT(x)), float(NAC_W(x)) / 2
-        zm, h = (zt + zb) / 2, (zt - zb) / 2; ring = []
+    xs = np.r_[3.10, 3.12, np.linspace(3.15, 4.70, 23)]
+    rows = [(x, 1.0) for x in xs] + [(4.735, 0.93), (4.755, 0.78)]     # rounded blunt aft face
+    for x, k in rows:
+        xq = min(x, 4.755)
+        zt, zb, w = float(NAC_TOP(xq)), float(NAC_BOT(xq)), float(NAC_W(xq)) / 2
+        zm, h = (zt + zb) / 2, (zt - zb) / 2; w *= k; h *= k; ring = []
         for th in np.linspace(0, 2 * np.pi, 32, endpoint=False):
             c, s = np.cos(th), np.sin(th)
             ring.append((x, w * np.sign(c) * abs(c) ** 0.45, zm + h * np.sign(s) * abs(s) ** 0.45))
@@ -211,21 +220,21 @@ def nacelle():
 
 def spinner():
     secs = []
-    for s in np.linspace(0, 1, 14):
-        x = 4.770 + s * (SPIN_TIP - 4.770); r = 0.20 * np.sqrt(max(1e-4, 1 - s ** 1.6)) if s < 1 else 0.004
-        th = np.linspace(0, 2 * np.pi, 28, endpoint=False)
+    for s in np.linspace(0, 1, 16):
+        x = SPIN_BASE + s * SPIN_LEN; r = SPIN_R * max(0.0, 1 - s ** 1.4) ** 0.65 if s < 1 else 0.004
+        r = max(r, 0.004); th = np.linspace(0, 2 * np.pi, 28, endpoint=False)
         secs.append(np.c_[np.full(28, x), r * np.cos(th), THRUST_Z + r * np.sin(th)])
     return loft(secs)
 
 def propeller():
     """3 blades, D 76 in (1.930 m), Hartzell Q-tip (outer ~0.09 m bent aft)."""
     blades = []
-    R = 0.965; xp = HUB_X + 0.05
+    R = 0.965; xp = HUB_X + 0.045
     for k in range(3):
         ang = np.radians(90 + 120 * k); secs = []
-        for r in np.linspace(0.12, R - 0.08, 10):
-            ch = 0.13 + 0.07 * np.sin(np.pi * min(1, (r - 0.12) / 0.6)) * (1 - 0.3 * (r / R))
-            twist = np.radians(45 - 30 * (r - 0.12) / (R - 0.2)); th = max(0.052, 0.075 * (1 - r / R))   # >= 0.72 mm at 1:72 (overscale for strength)
+        for r in np.linspace(0.06, R - 0.08, 11):           # root inside the small spinner
+            ch = 0.11 + 0.09 * np.sin(np.pi * min(1, (r - 0.06) / 0.66)) * (1 - 0.3 * (r / R))
+            twist = np.radians(45 - 30 * max(0.0, r - 0.12) / (R - 0.2)); th = max(0.052, 0.075 * (1 - r / R))   # >= 0.72 mm at 1:72 (overscale for strength)
             af = np.array([[0.5 * np.cos(a) * ch, 0.5 * th * np.sin(a)] for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)])
             # af: (chordwise, thickness); rotate by pitch angle in the (tangential, axial) plane
             tang = af[:, 0] * np.cos(twist) - af[:, 1] * np.sin(twist); axial = af[:, 0] * np.sin(twist) + af[:, 1] * np.cos(twist)

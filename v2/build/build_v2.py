@@ -61,12 +61,16 @@ def build(out):
     # because a sticker film bridges a 0.25 mm groove instead of following it
     grooves = os.environ.get('V2_NO_GROOVES') != '1'
     if grooves:
+        # raised canopy frames, centre bar and keel strip first, then the engraved lines cut through them
+        P['hull'] = G.union([P['hull'], D.keel_strip()] + D.canopy_ribs(P['hull']))
         P['hull'] = G.diff(P['hull'], D.hull_cutters(P['hull']))
         P['fin'] = G.diff(P['fin'], D.fin_cutters(P['fin']))
         P['stab'] = G.diff(P['stab'], D.stab_cutters(P['stab']))
         for s, k in ((-1, 'wing_L'), (1, 'wing_R')):
             P[k] = G.diff(P[k], D.wing_cutters(P[k], s))
-    P['nacelle'] = G.diff(P['nacelle'], D.nacelle_cutters())
+    P['nacelle'] = G.diff(P['nacelle'], D.nacelle_cutters() + (D.nacelle_grooves(P['nacelle']) if grooves else []))
+    vent, vent_floor = D.pylon_cutters(P['pylon'])
+    P['pylon'] = G.diff(P['pylon'], vent)
     Q = {k: mm(v) for k, v in P.items()}
 
     # ---- wing joint: tongue on each panel, slot in the fuselage stub
@@ -80,7 +84,7 @@ def build(out):
     slots = [box([xc, s * (yr - slot_e[1] / 2 + 0.01), zc], slot_e, a) for s in (1, -1)]
 
     # ---- propeller (blades + spinner) with pin; hole in the nacelle aft face
-    zt = G.THRUST_Z * S; xb = 4.770 * S
+    zt = G.THRUST_Z * S; xb = G.SPIN_BASE * S
     pin = cyl(0.80, 3.0 + 0.3, [xb - 1.5 + 0.15, 0, zt], 'x')
     prop = G.union([Q['prop'], Q['spinner'], pin])
     hole = cyl(1.0, 3.6, [xb - 1.8 + 0.25, 0, zt], 'x')
@@ -126,7 +130,9 @@ def build(out):
     parts = {'01_Fuselage': fus, '02_Wing_Left': wings['wing_L'], '03_Wing_Right': wings['wing_R'],
              '04_Propeller': prop, '05_Stand': stand}
     spare = prop.copy(); spare.apply_translation([0, 0, -45.0]); parts['06_Propeller_SPARE'] = spare
-    info = {'com_mm': com.round(2).tolist(), 'socket_x_mm': xs, 'keel_z_at_socket_mm': round(zk, 2)}
+    info = {'com_mm': com.round(2).tolist(), 'socket_x_mm': xs, 'keel_z_at_socket_mm': round(zk, 2),
+            'vent_mm': dict(x=[D.VENT['x0'] * S, D.VENT['x1'] * S], z=[D.VENT['z0'] * S, D.VENT['z1'] * S],
+                            floor_y=[[v * S for v in vent_floor[1]], [v * S for v in vent_floor[-1]]])}
     for k, m in parts.items():
         m.export(os.path.join(out, 'N8421B_V2_%s.stl' % k))
         info[k] = dict(watertight=bool(m.is_watertight), bodies=len(m.split(only_watertight=False)),

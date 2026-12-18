@@ -61,7 +61,7 @@ Notes:
 | Aft cabin window (small) | x 3.175 → 3.35, z 0.97 → 1.27 | N8421B photo, left side; right side **NOT VERIFIED** (assumed symmetric) |
 | Cargo door (right side only) | x 2.375 → 3.18, z 0.775 → 1.31 | type photos; **NOT VERIFIED** for N8421B |
 | Propeller plane (hub) | x 4.79, thrust line z ≈ 2.32, level within 1° | hub, spinner_tip |
-| Spinner tip | x 5.28 | landmark |
+| Spinner tip | x 5.28 on N1402C (large pointed spinner, 2015). **N8421B photo:** small pointed spinner, ≈ 0.2 m long and ≈ 0.2 m dia., nacelle aft end blunt (aft face ≈ 0.72 × max. height). The model follows N8421B: spinner x 4.765 → 4.975, r 0.115 | landmark; N8421B ratios from one oblique photo, **NOT VERIFIED** |
 | Nacelle | front x 3.12; z 2.08 → 2.70 (0.62 tall) | landmarks |
 | Stabilizer | root LE x ≈ 7.48 at z ≈ 2.45, **above the thrust line** (AOPA ✓) | landmarks |
 | Fin | LE root (6.57, 1.51); top front (7.89, 3.18); top rear (8.585, 3.19); **keel → fin top ≈ 3.2** | landmarks |
@@ -92,6 +92,13 @@ From the all-aero silhouette three-view: low resolution, proportions only, scale
 |---|---|---|
 | Control surfaces | flap 0.70 → 3.90, aileron 3.90 → 5.62 (y from the centreline), hinge at 75 % chord; elevator hinge 65 %; port trim tab y 0.25 → 0.75 | typical for the type, **NOT VERIFIED** |
 | Panel lines | engraved 0.25 mm wide × 0.15 mm deep on the model | printable minimum |
+| Canopy frames | raised 0.14 mm, 0.33 mm wide, around the hatch glazing (glass edge 0.03 m inside the hatch line, lower frame at z 0.86); centre bar between the gull-wing hatches 0.6 mm wide, 0.18 mm proud | hatch frames seen on N8421B, N218L, N1404Y; widths **NOT VERIFIED** |
+| Chine spray strip | lip 0.03 m (0.42 mm model) from x 0.6 to 3.6, fading out at the bow and aft | photos (N8421B, N1404Y); width **NOT VERIFIED** |
+| Nose gear door | engraved outline on the bow bottom, x 0.35 → 1.50, y ± 0.20 | door plate seen under the bow with the gear down (N8421B, N1404Y); size **NOT VERIFIED** |
+| Keel strip | forebody, x 0.20 → step, 0.5 mm wide, 0.14 mm proud (model) | typical; **NOT VERIFIED** for N8421B |
+| Cowl parting lines | vertical joint at x 3.75 (sides and top), split line at z 2.28 | N1402C photo (faintly also N8421B); **NOT VERIFIED** |
+| Pylon vent | recess x 4.03 → 4.20, z 1.68 → 1.92, 0.3 mm deep (model), both sides | dark rectangular opening on the N8421B photo (left side); right side assumed; **NOT VERIFIED** |
+| Not modelled | water rudder (not visible on the three-view), black bow bumper (only on N1404Y, an LA-270T; the N8421B bow is white), antennas, lights, pitot, hinges | owner chose no small parts |
 | Afterbody deadrise | 24° | **NOT VERIFIED** |
 | Wing incidence | 3° | **NOT VERIFIED** |
 | Propeller sense | counter-clockwise seen from behind | derived: IO-540-C4B5 is a standard-rotation engine (clockwise from the accessory end, which faces forward in the pusher); not checked on a photo |

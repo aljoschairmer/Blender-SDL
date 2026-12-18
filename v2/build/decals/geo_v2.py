@@ -64,8 +64,8 @@ def windows(m, out_path):
         ring = np.c_[np.interp(t, np.r_[0, np.cumsum(seg)], ring[:, 0]), np.interp(t, np.r_[0, np.cumsum(seg)], ring[:, 1])]
         for side, sg in (('L', -1), ('R', 1)):
             P3 = np.array([surf_pt(x, z, sg) for x, z in ring]) * S
-            if kind == 'windshield':                           # keep 0.2 mm off the centre-post groove
-                top = np.abs(P3[:, 1]) < 0.2; P3[top, 1] = sg * 0.2
+            if kind == 'windshield':                           # keep 0.45 mm off the centreline: the raised centre bar is 0.6 mm wide
+                top = np.abs(P3[:, 1]) < 0.45; P3[top, 1] = sg * 0.45
             lo, hi = P3.min(0) - 1.0, P3.max(0) + 1.0
             sel = vis & (c[:, 1] * sg > 0.05) & np.all((c > lo) & (c < hi), axis=1) & (n[:, 1] * sg > -0.2)
             sub = m.submesh([np.nonzero(sel)[0]], append=True)

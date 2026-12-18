@@ -50,6 +50,15 @@ M['white_fus'] = pmat('white_fus', (0.80, 0.80, 0.77), 0.35, coat=0.3, img='whit
 if not GLB:
     for k in ('white_fus', 'body0', 'body1'): add_glass(M[k])
 
+import json
+_ck = os.path.join(sdir, 'checks.json')
+VENT = json.load(open(_ck)).get('vent_mm') if os.path.exists(_ck) else None
+def in_vent(x, y, z):
+    # recess floor and walls of the pylon side vent (dark opening in the N8421B photo)
+    if not VENT or not (VENT['x'][0] - 0.05 < x < VENT['x'][1] + 0.05 and VENT['z'][0] - 0.05 < z < VENT['z'][1] + 0.05): return False
+    f = (x - VENT['x'][0]) / (VENT['x'][1] - VENT['x'][0]); fl = VENT['floor_y'][0 if y > 0 else 1]
+    return abs(y) < fl[0] + f * (fl[1] - fl[0]) + 0.25
+
 def classify(o, part):
     me = o.data; bm = bmesh.new(); bm.from_mesh(me); uv = bm.loops.layers.uv.new('UV')
     names = list(M); [me.materials.append(M[n]) for n in names]; idx = {n: i for i, n in enumerate(names)}
@@ -58,6 +67,8 @@ def classify(o, part):
         side = '0' if n.y < 0 else '1'; mat = 'white'
         if part == 'fus':
             if math.hypot(x - 4.02 * S, z - 0.36 * S) < 0.225 * S and abs(n.y) > 0.6 and abs(y) > 0.3 * S: mat = 'tyre'
+            elif 1.5 * S < x < 2.37 * S and abs(y) < 0.33 and z > 0.95 * S: mat = 'white'      # centre bar between the hatches
+            elif in_vent(x, y, z): mat = 'glass'
             elif z > 27.5 and 38 < x < 70:
                 if abs(n.y) > 0.2: mat = 'engine' + side
             elif x > 85 and z > 26 and abs(y) > 2.5: pass          # stabilizer: white
@@ -104,7 +115,8 @@ V = {'hero_L': ((-4.5, -11.0, 4.0), 'PERSP', 0), 'hero_R': ((-4.5, 11.0, 4.0), '
      'side_L': ((4.3, -30, 1.45), 'ORTHO', 9.4), 'side_R': ((4.3, 30, 1.45), 'ORTHO', 9.4),
      'front': ((-30, 0, 1.3), 'ORTHO', 12.4), 'top': ((4.3, 0, 30), 'ORTHO', 12.4), 'rear': ((16, -9, 5), 'PERSP', 0),
      'cu_cabin_L': ((1.2, -5.0, 2.2), 'PERSP', 0, (2.4, 0, 1.0)), 'cu_cabin_R': ((1.4, 5.0, 2.0), 'PERSP', 0, (2.6, 0, 1.0)), 'cu_tail': ((6.0, -5.5, 3.8), 'PERSP', 0, (8.0, 0, 2.2)),
-     'cu_nac': ((0.4, -3.0, 3.4), 'PERSP', 0, (3.4, 0, 2.4)),
+     'cu_nac': ((0.4, -3.0, 3.4), 'PERSP', 0, (3.4, 0, 2.4)), 'cu_nac_aft': ((6.2, -2.6, 3.0), 'PERSP', 0, (4.3, 0, 2.2)),
+     'cu_bow_bot': ((-1.2, -3.6, -1.6), 'PERSP', 0, (1.3, 0, 0.35)),
      # placement guide for the sticker sheet: 135 mm across 1600 px, centred on model x 60, z 23 mm
      'guide_L': ((4.32, -30, 1.656), 'ORTHO', 9.72, (4.32, 0, 1.656)), 'guide_R': ((4.32, 30, 1.656), 'ORTHO', 9.72, (4.32, 0, 1.656))}
 V['exploded'] = ((-5.0, -12.5, 5.5), 'PERSP', 0, (4.3, 0, 0.6))
