@@ -8,7 +8,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 - **N8421B photo match:** the camera of the only known N8421B photo was solved (mean error 5.7 px); livery, windows, roof fairing, pylon window and the fin/rudder outline were then measured on the V2 surface itself by back-projecting the photo (±0.01 m full size). Where the photo shows the aircraft, the model now matches it. Where it does not (floats, registration, lower rudder), the sister ship N8407W in the same paint scheme was used; hidden parts are listed in section 7.
 - **Pose** (agreed with the owner): gear retracted, model in flight on a stand, hull bottom closed, canopy closed.
 - **Send to the print shop:** `N8421B_Lake_Renegade_1-72_V2_PRINT_READY.zip`, with 6 STL files (1 of each), parts list, print spec DE/EN, assembly picture and checksums.
-- **Livery:** `decals/N8421B_V2_stickers_1-72.pdf` has 24 exact-fit stickers (13 left, 11 right) plus a complete spare set, a placement guide and instructions. White is not printed.
+- **Livery:** `decals/N8421B_V2_stickers_1-72.pdf` has 22 exact-fit stickers (11 per side) plus a complete spare set, a placement guide and instructions. White is not printed.
 - **Not verified:** no physical test print has been made. Items marked NOT VERIFIED are listed in section 7.
 
 ## 2. Method (details: `reference/measurements.md`, sources: `reference/REFERENCES.md`)
@@ -88,7 +88,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 - **Flattening.** The stickers are unrolled from the groove-free print surface (LSCM + ARAP), because the film bridges the 0.25 mm panel lines.
 - **Windows.** Glass fills the photo outlines; no engraved line and no raised frame around any glass; the small aft window has a long vertical front edge parallel to the side window, as on the photo. Each glazed area is cut from the 3D surface. The windshield wraps over the roof to the centreline (3.4 % stretch, p95).
 - **Fit check.** The stickers, as cut, mapped back onto the model and compared with the livery: **IoU 99.10 % (left) / 99.06 % (right), mean edge offset 3.2–3.3 µm**. Stretch (p95) is ≤ 0.7 % on the cheatlines, ≤ 3.4 % on the windshield and bow strip and 5.4 % on the nacelle; apply the nacelle sticker with gentle heat.
-- **Sticker list** (L = left, R = right): cheatline front + RENEGADE, cheatline rear (to the registration), fin stripe lower (registration to tailplane) and upper (above the tailplane), registration N8421B (left in 3 numbered parts, because the letters are unrolled on different surface patches), nacelle "Lake 250", float stripe, black bow strip (deck walkway and stem cap), windshield, side window, aft window.
+- **Sticker list** (L = left, R = right): cheatline front + RENEGADE, cheatline rear (to the registration), fin stripe lower (registration to tailplane) and upper (above the tailplane), registration N8421B (one sticker per side, letters cut individually on one carrier), nacelle "Lake 250", float stripe, black bow strip (deck walkway and stem cap), windshield, side window, aft window.
 
 ## 6. Assembly
 1. Dry-fit everything first. Never force a part: sand lightly if it is tight.

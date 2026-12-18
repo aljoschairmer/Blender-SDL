@@ -9,6 +9,9 @@ from skimage import measure
 from shapely.geometry import Polygon, MultiPolygon, mapping
 from shapely.ops import unary_union
 from shapely import affinity
+import os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from livery import REG_BOX
 
 S = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else None
 PXMM = 30.0
@@ -178,9 +181,13 @@ def run():
         objs = ndi.find_objects(lab)
         # group: small components (letters) merged together; everything else separate
         sizes = [((s[1].stop - s[1].start) / PXMM, (s[0].stop - s[0].start) / PXMM) for s in objs]
+        # V2: every ink island inside the registration box (livery.REG_BOX) is one group -> one registration sticker
+        rb = np.array(REG_BOX) * 1000.0 / 72.0
         groups = {}
         for i, (w, h) in enumerate(sizes):
-            key = 'letters' if (w < 10 and h < 6 and tex.startswith('body')) else f'c{i}'
+            o = objs[i]; cx, cz = to_xz(np.array([[(o[0].start + o[0].stop) / 2, (o[1].start + o[1].stop) / 2]]))[0]
+            in_reg = tex.startswith('body') and rb[0] < cx < rb[2] and rb[1] < cz < rb[3] and h < 6
+            key = 'letters' if (in_reg or (w < 10 and h < 6 and tex.startswith('body'))) else f'c{i}'
             groups.setdefault(key, []).append(i + 1)
         if tex.startswith('engine') or tex.startswith('float'):
             groups = {'all': list(range(1, n + 1))}
