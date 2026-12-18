@@ -8,7 +8,7 @@
 * Nacelle and floats: affine map between the V1 and V2 component bounding boxes.
 * Correction (photo of N8421B): "Lake 250" in a bold italic serif typeface instead of the thin italic sans.
 
-python3 livery.py <v1_fuselage.stl> <v1_wing_left.stl> <v2_stl_dir> <out_dir>
+python3 livery.py <v1_fuselage.stl> <v1_wing_left.stl (unused, kept for the call)> <v2_stl_dir> <out_dir>
 """
 import sys, os, json, numpy as np, trimesh, cv2
 from shapely.geometry import shape, mapping, Polygon, MultiPolygon
@@ -17,6 +17,7 @@ from scipy.interpolate import RBFInterpolator
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REF = os.path.join(HERE, '..', 'reference')
+sys.path.insert(0, HERE)
 RES = 0.05
 NAVY, BLUE, WHITE = (8, 32, 56), (48, 96, 120), (240, 240, 232)
 PXMM = 30.0; TEX_W, TEX_H = 4000, 1600        # u = 0.0075 x + 0.025, v = 0.01875 z + 0.0375 (as V1)
@@ -116,6 +117,16 @@ def glazing(S):
     g = unary_union([h, w1, w2])
     return warp_geom(g, lambda a: a * S)
 
+def keepout(S, side):
+    """hatch region (above its engraved outline), main wheel and, on the right, the cargo door."""
+    from shapely.geometry import box
+    hatch = [(1.518, 1.029), (1.597, 0.942), (1.703, 0.847), (1.809, 0.800), (2.076, 0.781), (2.330, 0.776),
+             (2.344, 0.80), (2.346, 1.069), (2.348, 1.269), (2.340, 1.40), (2.34, 2.0), (1.40, 2.0)]
+    from shapely.geometry import Point
+    k = [Polygon(hatch).buffer(0.012), Point(4.02, 0.36).buffer(0.225 + 0.022)]   # + main wheel (retracted), 0.3 mm clear
+    if side == 'R': k.append(box(2.375, 0.775, 3.18, 1.31).buffer(0.012))
+    return warp_geom(unary_union(k), lambda a: a * S)
+
 def rasterize(layers, path):
     """layers: list of (geom in mm, rgb). Antialiased via 4x supersampling."""
     ss = 2; W, H = TEX_W * ss, TEX_H * ss
@@ -169,6 +180,9 @@ def main(v1_fus, v1_wing, v2dir, out):
     res = {}
     for side, tb, te, tf in (('L', 'body0', 'engine0', 'float0'), ('R', 'body1', 'engine1', 'float1')):
         body = {c: fn_geom(shape(L1[tb][c])) for c in ('navy', 'blue')}
+        # keep the cheatlines clear of the engraved hatch line (and of the starboard cargo door): the V1 stripe
+        # top touches the V2 hatch sill by ~0.3 mm, which would leave slivers beyond the groove
+        body = {c: g.difference(keepout(S, side)) for c, g in body.items()}
         # nacelle: bounding boxes of the nacelle region (z > 26 mm, x 40..70)
         def nacbox(m):
             c = m.vertices; s = (c[:, 2] > 27.5) & (c[:, 0] > 38) & (c[:, 0] < 70); v = c[s]
@@ -183,12 +197,12 @@ def main(v1_fus, v1_wing, v2dir, out):
             txt = warp_geom(txt, lambda a: np.c_[box[0] + box[2] - a[:, 0], a[:, 1]])
         eng = dict(navy=unary_union([warp_geom(stripe, fa), txt]),
                    blue=warp_geom(shape(L1[te]['blue']), fa))
-        # floats
-        w1 = trimesh.load(v1_wing); w2 = trimesh.load(os.path.join(v2dir, 'N8421B_V2_02_Wing_Left.stl'))
-        def fbox(m):
-            v = m.vertices; zc = np.percentile(v[:, 2], 30); s = v[:, 2] < zc + 1.0; s &= np.abs(np.abs(v[:, 1]) - np.median(np.abs(v[s, 1]))) < 4
-            v = v[s]; return (v[:, 0].min(), v[:, 2].min(), v[:, 0].max(), v[:, 2].max())
-        ff = affine_from_boxes(fbox(w1), fbox(w2))
+        # floats: side box of the painted float side. V1: bounds of the float0 material in FINAL.blend (mm).
+        # V2: float from geom.wing_float, top = wing lower surface (~ zle) at the float station.
+        import geom as G
+        le, ch, zle, t = G.wing_station(3.62); x0 = le - 0.02
+        fb1 = (45.9, 3.9, 58.8, 14.9); fb2 = (x0 * S, (zle + 0.03 - 0.86) * S, (x0 + 0.88) * S, zle * S)
+        ff = affine_from_boxes(fb1, fb2)
         flo = {c: warp_geom(shape(L1[tf][c]), ff) for c in ('navy', 'blue')}
         res[side] = dict(body=body, engine=eng, float=flo)
         for nm, grp in (('body', body), ('engine', eng), ('float', flo)):

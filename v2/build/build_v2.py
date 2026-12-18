@@ -57,12 +57,16 @@ def text_solid(lines, heights, width_mm, depth, origin):
 def build(out):
     os.makedirs(out, exist_ok=True)
     P = G.assemble()
-    P['hull'] = G.diff(P['hull'], D.hull_cutters(P['hull']))
+    # V2_NO_GROOVES=1: same parts without the engraved panel lines; the decal pipeline flattens this surface,
+    # because a sticker film bridges a 0.25 mm groove instead of following it
+    grooves = os.environ.get('V2_NO_GROOVES') != '1'
+    if grooves:
+        P['hull'] = G.diff(P['hull'], D.hull_cutters(P['hull']))
+        P['fin'] = G.diff(P['fin'], D.fin_cutters(P['fin']))
+        P['stab'] = G.diff(P['stab'], D.stab_cutters(P['stab']))
+        for s, k in ((-1, 'wing_L'), (1, 'wing_R')):
+            P[k] = G.diff(P[k], D.wing_cutters(P[k], s))
     P['nacelle'] = G.diff(P['nacelle'], D.nacelle_cutters())
-    P['fin'] = G.diff(P['fin'], D.fin_cutters(P['fin']))
-    P['stab'] = G.diff(P['stab'], D.stab_cutters(P['stab']))
-    for s, k in ((-1, 'wing_L'), (1, 'wing_R')):
-        P[k] = G.diff(P[k], D.wing_cutters(P[k], s))
     Q = {k: mm(v) for k, v in P.items()}
 
     # ---- wing joint: tongue on each panel, slot in the fuselage stub

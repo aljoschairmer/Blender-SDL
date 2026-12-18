@@ -1,13 +1,16 @@
 """Blender: V2 print parts (mm) with the V2 livery textures, rendered as the finished model.
 Texture mapping as V1: u = 0.0075 x + 0.025, v = 0.01875 z + 0.0375 (model mm), per side.
 Port (-y) faces use *0.png, starboard (+y) faces *1.png. Glazing, tyres and prop by face position.
-blender -b -P render_livery.py -- <stl_dir> <tex_dir> <out_dir> [views] [samples]"""
+blender -b -P render_livery.py -- <stl_dir> <tex_dir> <out_dir> [views] [samples] [decal_wrap_dir]
+With decal_wrap_dir (decals/wrap.py output) the model is plain white and the cut stickers are added as thin
+meshes on the surface: the as-built preview of the sticker set."""
 import bpy, bmesh, sys, os, math
 from mathutils import Vector
 argv = sys.argv[sys.argv.index('--') + 1:]
 sdir, tdir, out = argv[:3]
 views = argv[3].split(',') if len(argv) > 3 else ['hero_L', 'hero_R', 'side_L', 'side_R', 'top', 'front']
 spp = int(argv[4]) if len(argv) > 4 else 64
+DEC = argv[5] if len(argv) > 5 else None
 os.makedirs(out, exist_ok=True)
 S = 1000 / 72; SU, CU, SV, CV = 0.0075, 0.025, 0.01875, 0.0375
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -54,10 +57,11 @@ def classify(o, part):
             elif abs(n.y) > 0.5: mat = 'body' + side                # hull sides only, not the vee bottom (deadrise 21-24 deg)
             else: mat = 'white_fus'
         elif part == 'wing':
-            if abs(n.y) > 0.2 and z < 14.0: mat = 'float' + side
+            if abs(n.y) > 0.2 and z < 16.5 and abs(abs(y) - 3.62 * S) < 4.0: mat = 'float' + side
         elif part == 'prop':
             r = math.hypot(y, z - 2.32 * S); mat = 'white' if r < 0.15 * S else 'prop'
         elif part == 'stand': mat = 'stand'
+        if DEC and mat not in ('tyre', 'prop'): mat = 'white'
         f.material_index = idx[mat]
         for l in f.loops: co = l.vert.co; l[uv].uv = (SU * co.x + CU, SV * co.z + CV)
     bm.to_mesh(me); bm.free()
@@ -69,6 +73,16 @@ for k, part in parts.items():
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35)); o.scale = (0.072,) * 3; o.select_set(False)
 
+if DEC:
+    import numpy as np
+    dm = dict(navy=pmat('d_navy', (0.0024, 0.0144, 0.0395), 0.3, coat=0.5), blue=pmat('d_blue', (0.0296, 0.117, 0.188), 0.3, coat=0.5),
+              win=pmat('d_win', (0.020, 0.050, 0.070), 0.05, coat=1.0), film=pmat('d_film', (0.80, 0.80, 0.77), 0.15, coat=0.6))
+    for k, mt in dm.items():
+        d = np.load(os.path.join(DEC, 'decal_%s.npz' % k)); V, F = d['V'], d['F']
+        me = bpy.data.meshes.new('decal_' + k); me.from_pydata(V.tolist(), [], F.tolist()); me.update()
+        ob = bpy.data.objects.new('decal_' + k, me); sc.collection.objects.link(ob); me.materials.append(mt)
+        ob.scale = (0.072,) * 3
+        for pl in me.polygons: pl.use_smooth = True
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.80, 0.84, 0.90, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.45
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
@@ -81,7 +95,9 @@ V = {'hero_L': ((-4.5, -11.0, 4.0), 'PERSP', 0), 'hero_R': ((-4.5, 11.0, 4.0), '
      'side_L': ((4.3, -30, 1.45), 'ORTHO', 9.4), 'side_R': ((4.3, 30, 1.45), 'ORTHO', 9.4),
      'front': ((-30, 0, 1.3), 'ORTHO', 12.4), 'top': ((4.3, 0, 30), 'ORTHO', 12.4), 'rear': ((16, -9, 5), 'PERSP', 0),
      'cu_cabin_L': ((1.2, -5.0, 2.2), 'PERSP', 0, (2.4, 0, 1.0)), 'cu_tail': ((6.0, -5.5, 3.8), 'PERSP', 0, (8.0, 0, 2.2)),
-     'cu_nac': ((0.4, -3.0, 3.4), 'PERSP', 0, (3.4, 0, 2.4))}
+     'cu_nac': ((0.4, -3.0, 3.4), 'PERSP', 0, (3.4, 0, 2.4)),
+     # placement guide for the sticker sheet: 135 mm across 1600 px, centred on model x 60, z 23 mm
+     'guide_L': ((4.32, -30, 1.656), 'ORTHO', 9.72, (4.32, 0, 1.656)), 'guide_R': ((4.32, 30, 1.656), 'ORTHO', 9.72, (4.32, 0, 1.656))}
 for v in views:
     pos, typ, osz = V[v][:3]; cam.location = pos; cam.data.type = typ
     if typ == 'ORTHO': cam.data.ortho_scale = osz
