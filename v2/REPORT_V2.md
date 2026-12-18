@@ -21,8 +21,9 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
    - lofted wing panels, floats, pylon, nacelle, fin, tailplane;
    - a 3-blade 76 in propeller.
 6. **Details** (`build/details.py`):
-   - engraved 0.25 mm wide × 0.15 mm deep: hatch and windshield outline, starboard cargo door (the side and aft windows have no engraved line: flush glazing, as on the photo), nose gear door, flaps, ailerons, elevator, rudder, trim tab;
-   - raised: canopy frames and the centre bar between the hatches, chine spray strip, keel strip;
+   - engraved 0.25 mm wide × 0.15 mm deep: starboard cargo door, nose gear door, flaps, ailerons, elevator, rudder, trim tab;
+   - raised: centre bar between the hatches, chine spray strip, keel strip;
+   - all glazing (windshield/hatch, side and aft windows) is flush: no engraved line and no raised frame around the glass;
    - roof fairing as a round tube with a large open intake (thin lip, 3.5 mm deep), free nose and a full-width lower body dropping into the roof, top line sloping down to the pylon (matched to the N8421B photo within 1 px), pylon window (0.5 mm recess), rounded nacelle intakes and outlets, small N8421B spinner;
    - fin and rudder outline with the triangular trailing-edge cut-out the elevator runs in (reaching the tailplane at x 8.03 m), rudder hinge line and its large rounded lower corner (N8421B, N8407W and N218L photos);
    - boxy wing floats (flat top, rounded lower front, vertical rear edge), as on N8407W, N218L and N1402C.
@@ -42,7 +43,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 | Keel → fin top | 3.19 m, measured on 3 photos (N1402C in flight; N8407W and N218L on their gear) | 46.0 mm = 3.31 m | **44.4 mm = 3.20 m** |
 | Hull bottom | closed planing bottom with a step | two large openings (as in the original file) | **closed**, step, chines; 4 × Ø 2 mm drains |
 | Shape source | — | original V1 mesh, checked by overlays | **new**, measured (IoU 97.91 % vs photo) |
-| Details | — | none | engraved hatch, doors, control surfaces; raised canopy frames, spray and keel strips; roof fairing, pylon window, intakes |
+| Details | — | none | engraved doors and control surfaces; flush glazing; raised centre bar, spray and keel strips; roof fairing, pylon window, intakes |
 | Livery | N8421B photo | V1 texture, matched by eye | traced from the photo on the V2 surface (±0.01 m) |
 | Propeller | 3 blades, 76 in = Ø 26.8 mm | Ø 27.0 mm | Ø 26.8 mm; pitch for counter-clockwise rotation seen from behind |
 | Net resin volume | — | 20.6 cm³ | 25.5 cm³ |
@@ -83,9 +84,9 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 - **Registration:** placed as on N8407W (same scheme): large heavy oblique letters on the rear fuselage below fin and tailplane, 0.29 m tall (4.0 mm on the model), interrupting the rising stripes over the letter height (level cuts 0.035 m below and above the letters, as on N8407W).
 - **Floats:** stripe pair (navy over blue) with a kick up at the rear, as on N8407W.
 - **Black bow strip:** matte black non-skid walkway on the bow deck from the windshield to the stem, with a black cap over the stem face. Seen on N1404Y; the owner confirms it for N8421B (the original photo does not show it clearly). Widths **NOT VERIFIED**. One black sticker per side, meeting on the centreline.
-- **Clearances.** The livery stays 0.17 mm clear of the engraved hatch line and the starboard cargo door.
+- **Clearances.** The livery stays 0.17 mm clear of the hatch outline (the stripes run below the hatch, as on the photo) and of the starboard cargo door.
 - **Flattening.** The stickers are unrolled from the groove-free print surface (LSCM + ARAP), because the film bridges the 0.25 mm panel lines.
-- **Windows.** Glass fills the photo outlines (no white frame, no engraved line); the small aft window is the D shape traced on the photo. Each glazed area is cut from the 3D surface. The windshield wraps over the roof to the centreline (3.4 % stretch, p95).
+- **Windows.** Glass fills the photo outlines; no engraved line and no raised frame around any glass; the small aft window is the D shape traced on the photo. Each glazed area is cut from the 3D surface. The windshield wraps over the roof to the centreline (3.4 % stretch, p95).
 - **Fit check.** The stickers, as cut, mapped back onto the model and compared with the livery: **IoU 99.1 %, mean edge offset 3.3 µm**. Stretch (p95) is ≤ 0.9 % on the cheatlines and 5.4 % on the nacelle; apply the nacelle sticker with gentle heat.
 - **Sticker list** (L = left, R = right): cheatline front + RENEGADE, cheatline rear (with the fin band), fin band end under the tailplane, registration N8421B, nacelle "Lake 250", float stripe, black bow strip (deck walkway and stem cap), windshield, side window, aft window.
 

@@ -92,9 +92,8 @@ def hull_cutters(hull):
     hatch = [(1.518, 1.029), (1.597, 0.942), (1.703, 0.847), (1.809, 0.800), (2.076, 0.781), (2.330, 0.776),
              (2.344, 0.80), (2.346, 1.069), (2.348, 1.269), (2.340, 1.40)]
     door = rrect(2.375, 3.18, 0.775, 1.31, 0.06)
-    # side and aft windows: glazing flush with the skin, no engraved outline (N8421B photo shows none)
-    for side in (1, -1):
-        C.append(groove(hull, on_hull_side(resample(hatch), side)))
+    # windshield / hatch glazing, side and aft windows: flush with the skin, no engraved outline and no raised
+    # frame around the glass (owner's request; the photo shows none). `hatch` is kept for reference only.
     C.append(groove(hull, on_hull_side(resample(door), 1), closed=True))        # cargo door: starboard (+y) only
     # nose gear door (closed, flight pose): outline on the vee bottom. The door is the large plate seen under the
     # bow with the gear down (N8421B, N1404Y photos); plan size 1.15 x 0.40 m NOT VERIFIED
@@ -131,9 +130,14 @@ def glass_outline():
     from shapely.geometry import Polygon, box
     return Polygon(HATCH + [(2.34, 2.0), (1.40, 2.0)]).buffer(-0.03, join_style=2).intersection(box(0, 0.86, 9, 9))
 
-def canopy_ribs(hull):
-    """raised hatch-window frame around the glazing (both sides) and the centre bar on the top."""
+def canopy_ribs(hull, frame=False):
+    """centre bar on the top between the two hatches; with frame=True also the raised frame around the hatch
+    glazing (both sides) -- off: the glass sits flush, no line around it (owner's request)."""
     C = []
+    if not frame:
+        xs = np.arange(1.525, 2.345, 0.008)
+        top = np.c_[xs, np.zeros_like(xs), G.top_c(xs)]
+        return [rib(hull, top, w=BAR_W, h=0.013, normals=np.tile([0, 0, 1.0], (len(xs), 1)))]
     ring = np.array(glass_outline().buffer(RW / 2 + 0.002, join_style=2).exterior.coords)
     ring = resample(ring, 0.008)
     keep = ring[:, 1] < G.top_c(ring[:, 0]) - 0.006

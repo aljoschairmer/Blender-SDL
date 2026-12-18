@@ -106,7 +106,7 @@ def build(out):
     # because a sticker film bridges a 0.25 mm groove instead of following it
     grooves = os.environ.get('V2_NO_GROOVES') != '1'
     if grooves:
-        # raised canopy frames, centre bar and keel strip first, then the engraved lines cut through them
+        # raised centre bar and keel strip first, then the engraved lines cut through them
         P['hull'] = G.union([P['hull'], D.keel_strip()] + D.canopy_ribs(P['hull']))
         P['hull'] = G.diff(P['hull'], D.hull_cutters(P['hull']))
         P['fin'] = G.diff(P['fin'], D.fin_cutters(P['fin']))
