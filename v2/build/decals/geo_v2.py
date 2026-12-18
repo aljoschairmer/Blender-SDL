@@ -3,7 +3,7 @@
 * liv/geo/PRES_0x_*.npz : V2 print meshes (mm) with V, TV, UV (livery projection), MI, mats. Materials follow
   render_livery.py: hull/fin sides (|ny| > 0.5, outer faces only), nacelle sides, float sides; port = -y = "0".
 * liv/*.png             : V2 livery textures (copied).
-* liv/windows.json      : glazing patches. Each glazed area per side is cut from the 3D surface (the windshield runs
+* liv/windows.json      : glazing patches and the black bow strip (one patch per side, up to the centreline). Each glazed area per side is cut from the 3D surface (the windshield runs
   over the roof up to the centreline, so a side projection is not enough), flattened (LSCM + ARAP), and its outline
   (livery.glazing, as 3D points on the hull sections) is transferred into the flat patch.
 
@@ -32,8 +32,7 @@ def classify(m, part):
     if part == 'fus':
         eng = (c[:, 2] > 27.5) & (c[:, 0] > 38) & (c[:, 0] < 70) & (np.abs(n[:, 1]) > 0.2)
         stab = (c[:, 0] > 85) & (c[:, 2] > 26) & (np.abs(c[:, 1]) > 2.5)
-        tyre = (np.hypot(c[:, 0] - 4.02 * S, c[:, 2] - 0.36 * S) < 0.225 * S) & (np.abs(c[:, 1]) > 0.3 * S)
-        hullside = (np.abs(n[:, 1]) > 0.5) & ~eng & ~stab & ~tyre & ~((c[:, 2] > 27.5) & (c[:, 0] > 38) & (c[:, 0] < 70))
+        hullside = (np.abs(n[:, 1]) > 0.5) & ~eng & ~stab & ~((c[:, 2] > 27.5) & (c[:, 0] > 38) & (c[:, 0] < 70))
         fin = c[:, 0] > 75
         for s in '01':
             k = out & (side == s)
@@ -91,7 +90,36 @@ def windows(m, out_path):
                   f"patch 3D {a3:6.2f}  stretch med {st['med']*100:.2f}% p95 {st['p95']*100:.2f}% max {st['max']*100:.1f}% flips {st['flip']}")
             res.append(dict(kind=kind, side=side, win=mapping(win), strain_med=st['med'], strain_p95=st['p95'], strain_max=st['max'],
                             flips=st['flip'], anchor3d=Pk.mean(0).tolist(), fo=Fo.round(5).tolist(), p3=Pk.round(5).tolist(), tri=Tl.tolist()))
+    res += bow_strip(m)
     json.dump(res, open(out_path, 'w'))
+
+def bow_strip(m):
+    """black bow strip (geom.bow_strip_mask): one sticker per side, up to the centreline; the whole flattened patch is ink."""
+    from shapely.ops import unary_union
+    c, n = m.triangles_center, m.face_normals; vis = outer_faces(m); res = []
+    B = G.BOW_STRIP; hw = np.interp(c[:, 0], np.array(B['x']) * S, np.array(B['hw']) * S)
+    near = vis & (c[:, 0] < (B['x_end'] + 0.05) * S) & (np.abs(c[:, 1]) < hw + 0.05 * S) & (c[:, 2] > (B['z_min'] - 0.05) * S)
+    for side, sg in (('L', -1), ('R', 1)):
+        sub = m.submesh([np.nonzero(near)[0]], append=True)
+        for o, nr in G.bow_strip_planes(S) + [(np.zeros(3), np.array([0, sg, 0.0]))]:   # exact strip edges and centreline
+            sub = trimesh.intersections.slice_mesh_plane(sub, nr, o, cap=False)
+        sub.merge_vertices(digits_vertex=5); sub.update_faces(sub.nondegenerate_faces(height=1e-5))
+        sub = sub.submesh([np.nonzero(G.bow_strip_mask(sub.triangles_center, sub.face_normals, S))[0]], append=True)
+        sub = max(sub.split(only_watertight=False), key=lambda q: q.area)
+        Pk, Tl = sub.vertices, sub.faces
+        F, _ = lscm(Pk, Tl); F = arap(Pk, Tl, F); st = distortion(Pk, Tl, F)
+        view = np.c_[Pk[:, 0], -Pk[:, 1] * sg]                                # top view, x along the strip
+        Fc = F - F.mean(0); Vc = view - view.mean(0); U_, _, Vt = np.linalg.svd(Fc.T @ Vc); R = U_ @ Vt
+        if np.linalg.det(R) < 0: U_[:, -1] *= -1; R = U_ @ Vt
+        Fo = Fc @ R + view.mean(0)
+        ink = unary_union([Polygon(Fo[t]) for t in Tl]).buffer(0.01).buffer(-0.01)
+        ink = max(getattr(ink, 'geoms', [ink]), key=lambda g: g.area).simplify(0.01)
+        bb = ink.bounds
+        print(f"bow strip    {side} tris {len(Tl):5d} size {bb[2]-bb[0]:5.2f} x {bb[3]-bb[1]:5.2f} mm  sticker {ink.area:6.2f} mm2 "
+              f"stretch med {st['med']*100:.2f}% p95 {st['p95']*100:.2f}% max {st['max']*100:.1f}% flips {st['flip']}")
+        res.append(dict(kind='bow strip', side=side, win=mapping(ink), strain_med=st['med'], strain_p95=st['p95'], strain_max=st['max'],
+                        flips=st['flip'], anchor3d=Pk.mean(0).tolist(), fo=Fo.round(5).tolist(), p3=Pk.round(5).tolist(), tri=Tl.tolist()))
+    return res
 
 def main(stl, liv, work):
     os.makedirs(os.path.join(work, 'liv', 'geo'), exist_ok=True)

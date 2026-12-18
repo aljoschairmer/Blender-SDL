@@ -48,17 +48,53 @@ def groove(mesh, pts, w=GW, d=GD, closed=False):
     if closed: secs = secs[:-1] + [secs[0]]
     return G.loft(secs)
 
+def rcorner_poly(x0, x1, z0, z1, r, n=7):
+    """rounded rectangle with per-corner radii r = (top-aft, top-front, bottom-front, bottom-aft)."""
+    pts = []
+    for (cx, cz, a0), rr in zip(((x1, z1, 0), (x0, z1, 90), (x0, z0, 180), (x1, z0, 270)), r):
+        sx, sz = (-1 if cx == x1 else 1), (-1 if cz == z1 else 1)
+        for a in np.radians(np.linspace(a0, a0 + 90, n)):
+            pts.append((cx + sx * rr + rr * np.cos(a), cz + sz * rr + rr * np.sin(a)))
+    return np.array(pts + [pts[0]])
+
+def SIDEWIN(inset=0.0):
+    """main cabin side window, traced on the N8421B photo back-projected onto the hull side: aft edge x 3.08,
+    sill z 0.94, top z 1.272 at the front falling to 1.252 at the aft edge (parallel to the roof), corner radius
+    ~0.055. Front edge hidden on the photo (person): x 2.38 from N1402C / N218L."""
+    x0, x1, z0, z1 = 2.38 + inset, 3.08 - inset, 0.94 + inset, 1.272 - inset
+    p = rcorner_poly(x0, x1, z0, z1, (0.055 - inset / 2,) * 4)
+    zm = (z0 + z1) / 2
+    p[:, 1] -= np.where(p[:, 1] > zm, (p[:, 0] - 2.38) / 0.70 * 0.020, 0.0)
+    return p
+
+# small aft cabin window, ahead of the wing root: D-shaped (straight vertical front edge, parallel to the aft edge of
+# the side window; large arc on the aft side, widest low-aft). Outline traced on the N8421B photo (sub-pixel threshold
+# contour), ray-cast onto the V2 hull mesh, smoothed, front edge set vertical; x 3.213-3.399, z 1.019-1.236.
+# Right side assumed symmetric (NOT VERIFIED).
+AFTWIN_PTS = [
+    (3.263, 1.236), (3.242, 1.231), (3.226, 1.219), (3.217, 1.204), (3.215, 1.186), (3.214, 1.168),
+    (3.215, 1.150), (3.214, 1.132), (3.213, 1.114), (3.213, 1.096), (3.214, 1.078), (3.216, 1.060),
+    (3.224, 1.043), (3.238, 1.029), (3.253, 1.021), (3.271, 1.019), (3.286, 1.026), (3.301, 1.035),
+    (3.316, 1.044), (3.332, 1.052), (3.348, 1.060), (3.363, 1.070), (3.375, 1.083), (3.386, 1.098),
+    (3.389, 1.116), (3.393, 1.134), (3.396, 1.152), (3.399, 1.170), (3.399, 1.188), (3.393, 1.205),
+    (3.382, 1.219), (3.366, 1.226), (3.348, 1.230), (3.330, 1.231), (3.308, 1.235), (3.285, 1.235),
+]
+
+def AFTWIN(inset=0.0):
+    p = np.array(AFTWIN_PTS + AFTWIN_PTS[:1])
+    if inset:
+        from shapely.geometry import Polygon
+        p = np.array(Polygon(p).buffer(-inset).exterior.coords)
+    return p
+
 def hull_cutters(hull):
     C = []
     hatch = [(1.518, 1.029), (1.597, 0.942), (1.703, 0.847), (1.809, 0.800), (2.076, 0.781), (2.330, 0.776),
              (2.344, 0.80), (2.346, 1.069), (2.348, 1.269), (2.340, 1.40)]
-    win = rrect(2.38, 3.095, 0.945, 1.295, 0.07)
     door = rrect(2.375, 3.18, 0.775, 1.31, 0.06)
-    aftwin = rrect(3.175, 3.35, 0.97, 1.27, 0.04)    # small aft window: N8421B photo (1995) and V1; not on other LA-250s seen
+    # side and aft windows: glazing flush with the skin, no engraved outline (N8421B photo shows none)
     for side in (1, -1):
         C.append(groove(hull, on_hull_side(resample(hatch), side)))
-        C.append(groove(hull, on_hull_side(resample(win), side), closed=True))
-        C.append(groove(hull, on_hull_side(resample(aftwin), side), closed=True))
     C.append(groove(hull, on_hull_side(resample(door), 1), closed=True))        # cargo door: starboard (+y) only
     # nose gear door (closed, flight pose): outline on the vee bottom. The door is the large plate seen under the
     # bow with the gear down (N8421B, N1404Y photos); plan size 1.15 x 0.40 m NOT VERIFIED
@@ -171,20 +207,29 @@ def stab_cutters(stab):
 def fin_cutters(fin):
     C = []
     for side in (1, -1):
-        zs = np.arange(0.98, 2.27, 0.02); xs = 7.98 + (8.12 - 7.98) * (zs - 0.95) / (2.28 - 0.95)
+        zs = np.arange(0.93, 2.27, 0.02); xs = G.hinge_x(zs)          # rudder hinge line, see geom.hinge_x
         o = np.c_[xs, np.full(len(xs), 2.0 * side), zs]
         loc, ir, _ = fin.ray.intersects_location(o, np.tile([0, -side, 0], (len(o), 1)), multiple_hits=False)
         C.append(groove(fin, loc[np.argsort(ir)]))
     return C
 
 def nacelle_cutters():
-    # front: upper rectangular intake and a lower inlet (N8421B photo); rear: two round outlets underneath (AOPA)
-    up = trimesh.creation.box(extents=[0.30, 0.50, 0.13]); up.apply_translation([3.11, 0, 2.565])
-    lo = trimesh.creation.box(extents=[0.30, 0.26, 0.07]); lo.apply_translation([3.17, 0, 2.235])
-    outs = []
+    """front air intakes as rounded openings cut straight in along x (clean lips on the curved nose):
+    a large upper intake and a lower slot (N8421B photo; sizes NOT VERIFIED); rear: two round outlets
+    underneath (AOPA)."""
+    import manifold3d as mf
+    C = []
+    for (w, h, r, zc) in ((0.46, 0.20, 0.07, 2.55), (0.30, 0.08, 0.035, 2.235)):
+        rr = rrect(-w / 2, w / 2, -h / 2, h / 2, r, n=8)[:-1]             # (y, z), CCW
+        M = mf.Manifold.extrude(mf.CrossSection([rr]), 0.30)               # along local z
+        m = G.from_mf(M)
+        A = np.array([[0, 0, 1.0, 3.0], [1.0, 0, 0, 0], [0, 1.0, 0, zc], [0, 0, 0, 1]])   # local (y,z,x) -> world
+        m.apply_transform(A)
+        if m.volume < 0: m.invert()
+        C.append(m)
     for y in (0.20, -0.20):
-        c = trimesh.creation.cylinder(radius=0.06, height=0.20, sections=24); c.apply_translation([4.42, y, 2.08 - 0.05]); outs.append(c)
-    return [up, lo] + outs
+        c = trimesh.creation.cylinder(radius=0.06, height=0.20, sections=24); c.apply_translation([4.42, y, 2.08 - 0.05]); C.append(c)
+    return C
 
 def nacelle_grooves(nac):
     """cowl parting lines seen on N1402C (and faintly on N8421B): a vertical joint at x 3.75 and the
@@ -206,22 +251,37 @@ def nacelle_grooves(nac):
     C.append(groove(nac, loc[np.argsort(ir)]))
     return C
 
-# pylon side vent: small dark rectangular opening high on each side of the pylon (N8421B photo);
-# position/size read from that oblique photo, NOT VERIFIED. Recess 0.3 mm deep at 1:72.
-VENT = dict(x0=4.03, x1=4.20, z0=1.68, z1=1.92, depth=0.022)
+# pylon side window / vent: dark rectangular opening high on each side of the pylon (N8421B photo, where its
+# white reveal shows a deep opening). Position/size: the photo back-projected onto the V2 pylon side (+-0.01 m).
+# Recess 0.5 mm deep at 1:72 with rounded corners; the floor is dark in the renders, the walls stay white.
+VENT = dict(x0=3.975, x1=4.205, z0=1.735, z1=1.965, depth=0.035, r=0.022)   # N8421B photo, back-projected
 
 def pylon_cutters(pylon):
+    import manifold3d as mf
     C = []; V = VENT; zc = (V['z0'] + V['z1']) / 2; floor = {}
+    L, H = V['x1'] - V['x0'], V['z1'] - V['z0']
+    rr = rrect(-L / 2, L / 2, -H / 2, H / 2, V['r'], n=8)[:-1]
     for side in (1, -1):
         P = []
         for x in (V['x0'], V['x1']):
             loc, _, _ = pylon.ray.intersects_location([[x, side * 2.0, zc]], [[0, -side, 0.0]], multiple_hits=False)
             P.append(loc[0, :2])
-        P = np.array(P); d = P[1] - P[0]; L = np.linalg.norm(d); d /= L
+        P = np.array(P); d = P[1] - P[0]; d /= np.linalg.norm(d)
         n = np.array([-d[1], d[0]]); n *= np.sign(n[1] * side)
-        T = 0.3; c = P.mean(0) + n * (T / 2 - V['depth'])
-        b = trimesh.creation.box(extents=[L, T, V['z1'] - V['z0']])
-        b.apply_transform(trimesh.transformations.rotation_matrix(np.arctan2(d[1], d[0]), [0, 0, 1]))
-        b.apply_translation([c[0], c[1], zc]); C.append(b)
+        T = 0.3; o = P.mean(0) - n * V['depth']                     # floor centre
+        ex = np.array([d[0], d[1], 0.0]); ez = np.array([n[0], n[1], 0.0]); ey = np.cross(ez, ex)   # right-handed frame
+        cs = mf.CrossSection([rr])              # CCW; the frame is a proper rotation, so it stays positive
+        M = mf.Manifold.extrude(cs, T)
+        A = np.eye(4); A[:3, 0], A[:3, 1], A[:3, 2] = ex, ey, ez; A[:3, 3] = [o[0], o[1], zc]
+        m = G.from_mf(M); m.apply_transform(A)
+        if m.volume < 0: m.invert()
+        C.append(m)
         floor[side] = (np.abs(P[:, 1]) - V['depth']).tolist()
     return C, floor
+
+def roof_intake():
+    """large round intake in the nose of the roof fairing: dark opening dia. 0.084 m (N8421B photo, rays to the centre
+    plane: 0.083 m tall, centre z 1.61) inside a thin rounded white lip (N1404Y side photo); 0.25 m (3.5 mm) deep so it reads dark."""
+    R = G.ROOF; d = R['intake_d']; c = trimesh.creation.cylinder(radius=R['intake_r'], height=d + 0.05, sections=48)
+    c.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0]))
+    c.apply_translation([R['x0'] - 0.05 + (d + 0.05) / 2, 0, R['zc_v'][0]]); return [c]

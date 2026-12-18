@@ -4,7 +4,7 @@ import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sticker_set import build
 from shapely import affinity
 OUT = sys.argv[1]
-LIFT = {'film': 0.02, 'navy': 0.035, 'blue': 0.035, 'win': 0.035}
+LIFT = {'film': 0.02, 'navy': 0.035, 'blue': 0.035, 'win': 0.035, 'black': 0.035}
 acc = {k: ([], []) for k in LIFT}; report = []
 for o in build():
     s = o['src']; fo = np.array(s['fo']); p3 = np.array(s['p3']); tri = np.array(s['tri'])

@@ -6,6 +6,7 @@ from shapely import affinity
 import os
 S = os.environ['DECAL_BASE']           # work dir holding liv/stickers.json and liv/windows.json
 NAVY, BLUE, WIN = (8, 32, 56), (48, 96, 120), (39, 63, 75)
+BLACK = (16, 16, 16)                           # bow strip, matte black (#101010)
 MARGIN = 0.3   # mm clear film around artwork
 
 def parts(g):
@@ -33,7 +34,7 @@ def build():
             if u.area < 0.05: continue
             out.append(dict(src=s, side=s['side'], tex=s['tex'], layers=L, ink=u))
     for w in win:
-        p = shape(w['win']); out.append(dict(src=w, side=w['side'], tex='win:' + w['kind'], layers={'win': p}, ink=p))
+        p = shape(w['win']); out.append(dict(src=w, side=w['side'], tex='win:' + w['kind'], layers={'black' if w['kind'] == 'bow strip' else 'win': p}, ink=p))
     # naming
     def name(o):
         t = o['tex']; b = o['ink'].bounds; cx = (b[0] + b[2]) / 2
@@ -47,11 +48,13 @@ def build():
                 else:                                   # V2: pieces already separate (wing root); front = ahead of the step
                     front = o['src']['anchor3d'][0] < 55
                 return ('cheatline front + RENEGADE' if front else 'cheatline rear'), (1 if front else 2)
-            if w_ < 6 and h_ < 2: return 'cheatline end tab', 2.5
+            a = o['src']['anchor3d']
+            if 90 < a[0] < 115 and 15 < a[2] < 23 and h_ < 6: return 'registration N8421B', 3   # V2: rear fuselage below the fin
+            if w_ < 8 and h_ < 3: return 'cheatline end tab', 2.5
             return ('fin stripe upper' if b[3] > np.mean([q['ink'].bounds[3] for q in out if q['tex'] == t and q['src']['group'] == g and q['ink'].bounds[2]-q['ink'].bounds[0] < 30]) - 0.01 else 'fin stripe lower'), 4
         if t.startswith('engine'): return 'nacelle Lake 250', 5
         if t.startswith('float'): return 'wing float stripe', 6
-        k = t.split(':')[1]; return k, {'windshield': 7, 'side window': 8, 'aft window': 9}[k]
+        k = t.split(':')[1]; return k, {'windshield': 7, 'side window': 8, 'aft window': 9, 'bow strip': 0.5}[k]
     for o in out:
         o['label'], o['order'] = name(o)
     # fin upper/lower by vertical position among fin pieces
@@ -62,6 +65,18 @@ def build():
         fins = [o for o in fins if o not in kick]
         fins.sort(key=lambda o: -o['ink'].bounds[3])
         for i, o in enumerate(fins): o['label'] = 'fin stripe upper' if i == 0 else 'fin stripe lower'; o['order'] = 4 + 0.1 * i
+    # registration letters: one sticker (several cut pieces, applied together on transfer tape)
+    for side in 'LR':
+        reg = [o for o in out if o['side'] == side and o['label'] == 'registration N8421B']
+        if len(reg) > 1 and all(o['src'] is reg[0]['src'] for o in reg):
+            r0 = reg[0]
+            r0['layers'] = {k: unary_union([o['layers'][k] for o in reg if k in o['layers']]) for k in r0['layers']}
+            r0['ink'] = unary_union([o['ink'] for o in reg])
+            out = [o for o in out if o not in reg[1:]]
+        reg = [o for o in out if o['side'] == side and o['label'] == 'registration N8421B']
+        if len(reg) > 1:                                # letters unrolled on different surface patches: numbered parts
+            reg.sort(key=lambda o: o['src']['anchor3d'][0] * (1 if side == 'L' else -1))
+            for i, o in enumerate(reg): o['label'] = f'registration N8421B ({i + 1}/{len(reg)})'; o['order'] = 3 + 0.01 * i
     out.sort(key=lambda o: (o['side'], o['order']))
     for side in 'LR':
         k = 1

@@ -57,15 +57,16 @@ Notes:
 | Afterbody keel | straight, rising from 0.13 (x 4.2) to 0.87 (x 8.1): about 9.6° | side_profile.csv |
 | Cabin roof top | z ≈ 1.48 at x 2.4–2.9 | silhouette |
 | Hatch (windshield + door) | x 1.56 → 2.26, sill z 0.78 | landmarks |
-| Side window | x 2.38 → 3.09, z 0.93 → 1.31 | landmarks |
-| Aft cabin window (small) | x 3.175 → 3.35, z 0.97 → 1.27 | N8421B photo, left side; right side **NOT VERIFIED** (assumed symmetric) |
+| Side window | x 2.38 → 3.08, sill z 0.94, top z 1.272 at the front falling to 1.252 at the aft edge, corner r 0.055; glass up to the outline (no white frame) | N8421B photo back-projected onto the hull side (±0.01 m); front edge hidden there → N1402C / N218L landmarks |
+| Aft cabin window (small) | D-shaped, ahead of the wing root: straight vertical front edge at x 3.216 (parallel to the aft edge of the side window), large arc on the aft side, widest low-aft; x 3.216 → 3.400, z 1.019 → 1.236; glass flush, no engraved outline | N8421B photo: sub-pixel threshold contour ray-cast onto the V2 hull mesh (`build/details.py` AFTWIN_PTS); right side **NOT VERIFIED** (assumed symmetric) |
 | Cargo door (right side only) | x 2.375 → 3.18, z 0.775 → 1.31 | type photos; **NOT VERIFIED** for N8421B |
 | Propeller plane (hub) | x 4.79, thrust line z ≈ 2.32, level within 1° | hub, spinner_tip |
 | Spinner tip | x 5.28 on N1402C (large pointed spinner, 2015). **N8421B photo:** small pointed spinner, ≈ 0.2 m long and ≈ 0.2 m dia., nacelle aft end blunt (aft face ≈ 0.72 × max. height). The model follows N8421B: spinner x 4.765 → 4.975, r 0.115 | landmark; N8421B ratios from one oblique photo, **NOT VERIFIED** |
 | Nacelle | front x 3.12; z 2.08 → 2.70 (0.62 tall) | landmarks |
 | Stabilizer | root LE x ≈ 7.48 at z ≈ 2.45, **above the thrust line** (AOPA ✓) | landmarks |
 | Fin | LE root (6.57, 1.51); top front (7.89, 3.18); top rear (8.585, 3.19); **keel → fin top ≈ 3.2** | landmarks |
-| Rudder | TE x 8.39–8.49, from z 0.97 to 2.28, below the stab (AOPA ✓) | landmarks |
+| Rudder | below the stab, full depth to the hull bottom. Hinge line x = 8.034 + 0.213 (z − 2.062) (7.79 at z 0.93 → 8.08 at z 2.28). TE near vertical x 8.48–8.49 from z 1.1 to 2.25, large rounded lower aft corner (≈ 8.41 / 0.95) meeting the hull bottom at ≈ 8.15 / 0.90 | hinge: N8421B photo (rays to the centre plane, 8.034 / 2.062 and 7.945 / 1.75) and N8407W tail photo (homography, lower end 7.80 / 0.87); TE: landmarks and N8407W. On the N8421B photo the rudder is deflected ≈ 7° to starboard (apparent TE 8.40 on the centre plane), so its TE is not used there |
+| Fin / rudder trailing-edge cut-out | triangular opening the elevator runs in: above the stab the TE runs straight down to a corner at (8.555, 2.825), then one diagonal edge (dx/dz ≈ 1.6) forward and down onto the stab top at x 8.03; below the stab the rudder top runs just under it at z 2.37–2.39 and rounds into the TE at ≈ 2.28 | N218L side photo (corner 8.557 / 2.811, apex on the stab 8.13 / 2.55, rudder top 8.11 / 2.37 → 8.44 / 2.39; tail-local homography, residuals ≤ 0.05 m); N8421B photo (8.59 / 2.87 → 8.16 / 2.61, occluded by the stab below, line extends to 7.98 at the stab top); N8407W (corner 8.59 / 2.77) |
 | Wing root at the hull side | LE x ≈ 3.40, TE x ≈ 4.96, chord ≈ 1.56 | N1402C, near wing seen from below |
 
 ## 4. Plan and front view
@@ -79,7 +80,7 @@ From the all-aero silhouette three-view: low resolution, proportions only, scale
 | Wing root LE | x 3.40 | photo. The three-view gives 3.15: it sits about 0.2–0.3 m forward of the photos overall (nacelle too) |
 | Dihedral | ≈ 4–5° | three-view front |
 | Airfoil | NACA 4418 root → 4412 tip | Lednicer |
-| Wing floats | at ±3.62 (62.5 % semi-span), width ≈ 0.33 | three-view front |
+| Wing floats | at ±3.62 (62.5 % semi-span), plan width 0.30 (three-view ≈ 0.33). Side view: length 0.88 from x 3.54, ~0.70 visible below the wing; flat top, near-vertical upper front edge running into a large radius (0.30 L × 0.55 H) at the bottom front, bottom falling 0.03 aft, straight vertical rear edge; flat sides, rounded bottom edges (r 0.09), rounded nose in plan | N8407W (same scheme), N218L, N1402C photos; N8421B's floats are not on its photo. Proportions read against the wing chord at the float station (1.23 m): **NOT VERIFIED** beyond ±0.05 m |
 | Hull beam | ≈ 1.03 at the cabin front; ≈ 1.28–1.42 at the wing (incl. sponsons and gear fairings) | three-view plan/front |
 | Deadrise (forebody) | ≈ 21° | three-view front, low-res |
 | Nacelle | 1.0 wide, 0.62–0.70 tall | three-view front + photos |
@@ -96,16 +97,23 @@ From the all-aero silhouette three-view: low resolution, proportions only, scale
 | Chine spray strip | lip 0.03 m (0.42 mm model) from x 0.6 to 3.6, fading out at the bow and aft | photos (N8421B, N1404Y); width **NOT VERIFIED** |
 | Nose gear door | engraved outline on the bow bottom, x 0.35 → 1.50, y ± 0.20 | door plate seen under the bow with the gear down (N8421B, N1404Y); size **NOT VERIFIED** |
 | Keel strip | forebody, x 0.20 → step, 0.5 mm wide, 0.14 mm proud (model) | typical; **NOT VERIFIED** for N8421B |
-| Cowl parting lines | vertical joint at x 3.75 (sides and top), split line at z 2.28 | N1402C photo (faintly also N8421B); **NOT VERIFIED** |
-| Pylon vent | recess x 4.03 → 4.20, z 1.68 → 1.92, 0.3 mm deep (model), both sides | dark rectangular opening on the N8421B photo (left side); right side assumed; **NOT VERIFIED** |
-| Not modelled | water rudder (not visible on the three-view), black bow bumper (only on N1404Y, an LA-270T; the N8421B bow is white), antennas, lights, pitot, hinges | owner chose no small parts |
+| Pylon window / vent | x 3.975 → 4.205, z 1.735 → 1.965, rounded corners, 0.5 mm deep (model), both sides; dark floor, white reveal | N8421B photo back-projected onto the V2 pylon (±0.01 m); right side assumed (mirror) |
+| Roof fairing | round tube on the cabin roof from x 2.745 into the pylon leading edge; dia. 0.16 m at x 2.85 → 0.19 @3.05 → 0.20 aft; top z 1.711 @2.85, highest 1.739 @3.05, then sloping down to the pylon (1.731 @3.20, 1.716 @3.35, 1.694 @3.50); open round intake mouth (dia. 0.10 m, centre z 1.61, 0.25 m deep, dark) inside a thin rounded lip, as on N1404Y; the nose hangs free (round underside, roof seen under it); from 0.05 m behind the lip the tube's full width drops into the roof (sides flaring to 1.15 × r), the underside sloping down aft over 0.22 m | N8421B photo: mouth position/size and the top line matched to ≤ 1 px against a render through the solved camera (edge gradients, top line ≤ 0.5 px); underside from the contrast-enhanced photo and the N1404Y side photo; long low tube also on N8407W / N218L; not on N1402C (2015). Width of the lower body **NOT VERIFIED** |
+| Nacelle intakes | upper intake 0.46 × 0.20 m (corner r 0.07), lower slot 0.30 × 0.08 m, rounded openings | N8421B photo; sizes **NOT VERIFIED** |
+| Black bow strip (paint) | matte black non-skid strip on the bow deck from the windshield (x 1.50) to the stem, half-width 0.12 m at the stem → 0.20 m at the windshield, straight edges; black cap over the stem face ahead of x 0.40 down to z 0.30. Print: one black sticker per side, meeting on the centreline | N1404Y photos (walkway and stem cap); the owner confirms it for N8421B, where the original photo does not show it clearly. Widths **NOT VERIFIED** |
+| Not modelled | water rudder (not visible on the three-view), antennas, lights, pitot, hinges | owner chose no small parts |
 | Afterbody deadrise | 24° | **NOT VERIFIED** |
 | Wing incidence | 3° | **NOT VERIFIED** |
 | Propeller sense | counter-clockwise seen from behind | derived: IO-540-C4B5 is a standard-rotation engine (clockwise from the accessory end, which faces forward in the pusher); not checked on a photo |
 | Axes | x aft, y to starboard, z up (right-handed, as Blender and slicers read the STL); left wing / port side is −y | |
 | Pose | gear retracted, canopy closed, hull bottom closed, model on a stand | agreed with the user |
+| Stand | after the V1 stand: open oval frame 66 × 40 mm (rim 3.2 mm, centre spine 5.2 mm, 2.2 mm thick, 0.4 mm top chamfer), swept blade post (foot 9 mm aft of the socket, filleted), raised name plate in the front cap (N8421B / LAKE LA-250, 0.5 mm), D-pin into the hull socket at the centre of mass, keel 28 mm above the table | design choice, not a measurement |
 | Hollowing | hull cavities x 0.75 → 3.25 and 4.70 → 6.70, wall 1.6 mm (model), 4 drains Ø 2.0 mm in the keel | resin saving; all other parts solid |
-| Livery | V1 N8421B scheme carried over: hull by a cubic least-squares map through 33 landmarks on the chine line, deck and windows (keeps the cheatlines straight, lower cheatline on the chine as in V1; up to ≈ 2.7 mm local misfit at the V1 window corners), fin by thin-plate spline; "Lake 250" redrawn in a bold italic serif as on the N8421B photo | `build/livery.py` |
+| Livery (hull, fin, nacelle) | traced from the N8421B photo: camera solved from 9 landmarks (mean 5.7 px, 1 px ≈ 6 mm on the hull), every port-side texel ray-cast onto the V2 surface, visibility-tested and coloured from the photo; stripe edges read at 0.05 m steps (±0.01 m). Bow chevron: navy tip x 0.08 z 0.64, blue tip x 0.48; upper pair navy 0.05 / gap 0.02 / blue 0.05, rising from z 0.69–0.75 at the bow to 0.76–0.80 at x 6.0; lower pair descends to the chine by x 1.4 (navy 0.295–0.335) and runs aft to the hull bottom | `build/photo_livery.py`, `build/livery.py`; hull x 3.3–4.9 in the wing shadow interpolated |
+| Rear cheatline | the upper pair runs straight aft under the wing and kicks up at x 6.67 (rounded corner) into one straight band to the fin top rear corner: navy forward edge x = 8.015 + 0.73 (z − 2.65), navy 0.07 wide at z 1.75 → 0.11 at z 3.0, white gap 0.025, blue behind it reaching the trailing edge above z ≈ 2.75 | N8421B photo: kick seen under the wing, fin seen above the wing (the two agree within 0.01 m); z 0.85–1.6 hidden by the wing |
+| Lettering | RENEGADE: heavy oblique sans (~18°), "GADE" fills x 2.625 → 3.17, z 0.468 → 0.595 as on the photo ("REN" hidden: same spacing); "Lake 250": medium serif italic, x 3.29 → 4.06, base z 2.385 on the blue line | N8421B photo; typefaces are close matches, not the original artwork |
+| Registration | N8421B large on the rear fuselage below fin and stab, across the rising stripes, which stop with level cuts 0.035 m below and above the letter band: box x 6.80 → 8.10, z 1.24 → 1.53 (letters 0.29 m), same heavy oblique sans as RENEGADE | N8407W tail photo (same scheme, letters mapped by a homography on 7 landmarks), N1402C the same place; hidden by the wing on the N8421B photo: **NOT VERIFIED** for N8421B |
+| Main gear | retracted into the wing root, flush (not modelled) | N1402C in flight, gear up: hull side clean; N8421B photo: hull stripes unbroken where V2.0 had an exposed wheel |
 
 ## 6. Open points / conflicts
 - **Height 10 ft (3.048 m)** in AOPA/SPA is ground → fin top with the gear down. N8407W on the ground gives ≈ 3.02 m, consistent. In flight pose the model uses keel → fin top ≈ 3.2 m, from three consistent photos. The three-view suggests 3.35–3.44, but it is not an LA-250-specific drawing: **NOT VERIFIED**.

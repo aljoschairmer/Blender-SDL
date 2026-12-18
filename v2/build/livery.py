@@ -1,12 +1,12 @@
-"""V2 livery: carry the V1 N8421B scheme over to the new V2 shape, then apply the V2 corrections.
+"""V2 livery (N8421B).
 
-* Source: V1 livery regions (navy / blue) as vector polygons in V1 model mm (x, z), taken from the V1
-  textures (v2/reference/v1_livery_xz.json).
-* Hull + fin: thin-plate-spline warp from V1 to V2 through matching geometric landmarks: keel, deck,
-  side and aft windows, fin leading edge and corners. Stripes therefore keep their position relative
-  to the windows, the keel and the fin, not relative to the old outline.
-* Nacelle and floats: affine map between the V1 and V2 component bounding boxes.
-* Correction (photo of N8421B): "Lake 250" in a bold italic serif typeface instead of the thin italic sans.
+* Hull, fin and nacelle stripes, "RENEGADE" and "Lake 250" positions: traced from the original N8421B photo by
+  back-projection onto the V2 surface (photo_livery.py). Where the photo is hidden the gaps are bridged as noted
+  there (NOT VERIFIED parts listed in photo_livery.py and reference/measurements.md).
+* RENEGADE and the registration: heavy oblique sans (FreeSansBoldOblique + shear). RENEGADE on its photo position;
+  registration on the rear fuselage below fin and stab as on N8407W (same scheme), NOT VERIFIED for N8421B.
+* Floats: stripe pair with a kick as on N8407W (N8421B's floats are not on its photo).
+* "Lake 250": medium-weight serif italic (photo).
 
 python3 livery.py <v1_fuselage.stl> <v1_wing_left.stl (unused, kept for the call)> <v2_stl_dir> <out_dir>
 """
@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REF = os.path.join(HERE, '..', 'reference')
 sys.path.insert(0, HERE)
+import photo_livery as PL
 RES = 0.05
 NAVY, BLUE, WHITE = (8, 32, 56), (48, 96, 120), (240, 240, 232)
 WINC = (39, 63, 75)                            # window sticker colour (#273F4B)
@@ -67,7 +68,7 @@ def correspondences(P1, P2, win1, win2, m1, m2):
         x1, x2 = f * win1['ws'][0], f * win2['ws'][0]; A.append((x1, P1.top(x1))); B.append((x2, P2.top(x2)))
     for f in (0.25, 0.45, 0.6):                                  # aft deck (between pylon and fin)
         x1, x2 = s1 + f * (e1 - s1), s2 + f * (e2 - s2); A.append((x1, P1.top(x1))); B.append((x2, P2.top(x2)))
-    for k in ('side', 'aft'):                                    # window corners
+    for k in ('side',):                                          # window corners (V1's small aft window was a guess: not used)
         a, b = win1[k], win2[k]
         for (i, j) in ((0, 2), (1, 2), (0, 3), (1, 3)):
             A.append((a[i], a[j])); B.append((b[i], b[j]))
@@ -76,6 +77,23 @@ def correspondences(P1, P2, win1, win2, m1, m2):
         z1, z2 = f * t1, f * t2; A.append((P1.row(z1)[0], z1)); B.append((P2.row(z2)[0], z2))
         A.append((P1.row(z1)[1], z1)); B.append((P2.row(z2)[1], z2))
     return np.array(A), np.array(B)
+
+def photo_body(v1L, S, side):
+    """hull + fin livery of one side: stripes traced from the N8421B photo (photo_livery.py); RENEGADE re-set on
+    the photo position of its visible "GADE" (heavy oblique sans, as on the photo); registration large on the
+    rear fuselage below fin and stab, across the rising stripes, as on N8407W and N1402C (hidden on the N8421B photo),
+    with the stripes interrupted over the letter height (level cuts 0.035 m below and above, as on N8407W). Starboard = port mirrored (text mirrored per word)."""
+    from shapely import affinity
+    navy, blue = (warp_geom(g, lambda a: a * S) for g in PL.hull_bands())
+    txt = renegade(S)
+    rg = registration(S)
+    if side == 'R':
+        txt, rg = [affinity.scale(g, -1, 1, origin=g.centroid) for g in (txt, rg)]
+    # N8407W: the rising stripes stop with a level cut 0.035 m below the letters and resume 0.035 m above them
+    from shapely.geometry import box as _box
+    b = rg.bounds; g = 0.035 * S
+    gap = _box(b[0] - 0.5 * S, b[1] - g, b[2] + 0.5 * S, b[3] + g)
+    return dict(navy=unary_union([navy.difference(gap), txt, rg]), blue=blue.difference(txt.buffer(0.15)).difference(gap))
 
 def warp_geom(g, fn):
     def ring(r): a = np.array(r.coords); return fn(a)
@@ -89,42 +107,89 @@ def affine_from_boxes(b1, b2):
     sx, sz = (b2[2] - b2[0]) / (b1[2] - b1[0]), (b2[3] - b2[1]) / (b1[3] - b1[1])
     return lambda a: np.c_[b2[0] + (a[:, 0] - b1[0]) * sx, b2[1] + (a[:, 1] - b1[1]) * sz]
 
-def lake250(box_xz, font=os.path.join('/usr/share/fonts/truetype/freefont', 'FreeSerifBoldItalic.ttf')):
-    """'Lake 250' as polygons fitted into the V1 lettering box (mm)."""
-    px = 60; f = ImageFont.truetype(font, 200)
-    im = Image.new('L', (1400, 300), 0); d = ImageDraw.Draw(im); d.text((20, 20), 'Lake 250', fill=255, font=f)
-    a = np.asarray(im) > 127; ys, xs = np.nonzero(a)
-    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+def text_polys(text, font, shear=0.0):
+    """glyph outlines of text in pixel units (x right, y up, baseline-ish bottom at 0), one Polygon per glyph
+    (holes kept), sorted left to right; shear adds slant (dx = shear * height)."""
+    f = ImageFont.truetype(font, 200)
+    im = Image.new('L', (2600, 320), 0); d = ImageDraw.Draw(im); d.text((40, 40), text, fill=255, font=f)
+    a = np.asarray(im) > 127; ys, xs = np.nonzero(a); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h_ = a.shape[0]
     cnts, hier = cv2.findContours(a.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
-    h_, w_ = a.shape; x0, z0, x1, z1 = box_xz
-    sc = min((x1 - x0) / w_, (z1 - z0) / h_)
     polys = {}
     for i, (c, h) in enumerate(zip(cnts, hier[0])):
-        p = c[:, 0, :].astype(float); pts = np.c_[x0 + p[:, 0] * sc, z1 - p[:, 1] * sc]
+        p = c[:, 0, :].astype(float); y = h_ - p[:, 1]; pts = np.c_[p[:, 0] + shear * y, y]
         if len(pts) < 3: continue
         if h[3] < 0: polys[i] = [pts, []]
         else: polys.setdefault(h[3], [None, []])[1].append(pts)
-    return unary_union([Polygon(o, holes).buffer(0) for o, holes in polys.values() if o is not None])
+    g = [Polygon(o, holes).buffer(0) for o, holes in polys.values() if o is not None]
+    return sorted(g, key=lambda p: p.bounds[0])
+
+def lake250(box_xz, font=os.path.join('/usr/share/fonts/truetype/freefont', 'FreeSerifItalic.ttf'), bold=0.0025 * 1000 / 72):
+    """'Lake 250' as polygons fitted into box (x0, z0, x1, z1), left/top aligned. Photo: a medium-weight italic,
+    between the regular and bold serif italics -> regular italic thickened by 2.5 mm (full size) per side."""
+    from shapely import affinity
+    t = unary_union(text_polys('Lake  250', font)); b = t.bounds; x0, z0, x1, z1 = box_xz
+    sc = min((x1 - x0) / (b[2] - b[0]), (z1 - z0) / (b[3] - b[1]))
+    t = affinity.translate(affinity.scale(t, sc, sc, origin=(b[0], b[3])), x0 - b[0], z1 - b[3])
+    return t.buffer(bold, join_style=2)
+
+def renegade(S, font=os.path.join('/usr/share/fonts/truetype/freefont', 'FreeSansBoldOblique.ttf')):
+    """RENEGADE in a heavy oblique sans (photo: ~18 deg slant, tight spacing), scaled and placed so that its
+    "GADE" fills the photo box of the visible letters (photo_livery.GADE_BOX)."""
+    from shapely import affinity
+    g = text_polys('RENEGADE', font, shear=0.11)                 # FreeSans oblique is 12 deg; +0.11 -> ~18 deg
+    gb = unary_union(g[4:]).bounds; x0, z0, x1, z1 = np.array(PL.GADE_BOX) * S
+    k = (x1 - x0) / (gb[2] - gb[0]); kz = (z1 - z0) / (gb[3] - gb[1])
+    t = affinity.translate(affinity.scale(unary_union(g), k, kz, origin=(gb[0], gb[1])), x0 - gb[0], z0 - gb[1])
+    return t.buffer(0.003 * S, join_style=2)                     # photo strokes ~0.022 m: one weight heavier
+
+def float_bands(S):
+    """stripe pair on the float side as on N8407W (same scheme; N8421B's floats are not on its photo): navy over
+    blue, horizontal ~0.27 m below the wing, kinked up at 74 % of the float length and rising at ~60 deg to the
+    wing. Bands 0.035 m, gap 0.02 m (NOT VERIFIED beyond that photo)."""
+    from shapely.geometry import LineString
+    import geom as G
+    x0, zt, zb = G.float_box(); L = G.FLOAT['L']; zv = zt - 0.06          # visible top: wing lower surface
+    zn = zv - 0.27 - 0.0175; xk = x0 + 0.74 * L; k = 1.75
+    cl = LineString([(x0 - 0.2, zn), (xk, zn), (xk + (zt + 0.2 - zn) / k, zt + 0.2)])
+    side = Polygon(G.float_profile())
+    navy = cl.buffer(0.0175, cap_style=2, join_style=1).intersection(side)
+    blue = cl.offset_curve(-0.055, join_style=1).buffer(0.0175, cap_style=2, join_style=1).intersection(side)
+    return dict(navy=warp_geom(navy, lambda a: a * S), blue=warp_geom(blue, lambda a: a * S))
+
+REG_BOX = (6.80, 1.24, 8.10, 1.53)   # m; N8407W photo (same scheme), letters mapped by a homography on 7 landmarks
+
+def registration(S, font=os.path.join('/usr/share/fonts/truetype/freefont', 'FreeSansBoldOblique.ttf')):
+    """N8421B in the same heavy oblique sans as RENEGADE, fitted into REG_BOX. N8421B's own photo does not show
+    this area (wing in the way); position and size from N8407W (letters 0.29 m tall, 1.32 m long), NOT VERIFIED
+    for N8421B."""
+    from shapely import affinity
+    t = unary_union(text_polys('N8421B', font, shear=0.11)); b = t.bounds
+    x0, z0, x1, z1 = np.array(REG_BOX) * S; w = 0.0025 * S
+    t = affinity.scale(t, (x1 - x0 - 2 * w) / (b[2] - b[0]), (z1 - z0 - 2 * w) / (b[3] - b[1]), origin=(b[0], b[1]))
+    t = affinity.translate(t, x0 + w - b[0], z0 + w - b[1])
+    return t.buffer(w, join_style=2)
 
 def glazing(S):
     """Glazed areas in model mm (x, z), same both sides: hatch (windshield + hatch window) above a frame
-    line 0.08 m over the sill and 0.03 m inside the engraved outline; side and aft windows inside their outlines."""
+    line 0.08 m over the sill and 0.03 m inside the engraved outline; side and aft windows fill their photo
+    outlines (no white frame, no engraved line)."""
     from shapely.geometry import box
     hatch = [(1.518, 1.029), (1.597, 0.942), (1.703, 0.847), (1.809, 0.800), (2.076, 0.781), (2.330, 0.776),
              (2.344, 0.80), (2.346, 1.069), (2.348, 1.269), (2.340, 1.40), (2.34, 2.0), (1.40, 2.0)]
     h = Polygon(hatch).buffer(-0.03, join_style=2).intersection(box(0, 0.86, 9, 9))
-    w1 = box(2.38, 0.945, 3.095, 1.295).buffer(-0.07).buffer(0.05)      # rounded, 0.02 inside the outline
-    w2 = box(3.175, 0.97, 3.35, 1.27).buffer(-0.04).buffer(0.025)
+    import details as D
+    w1 = Polygon(D.SIDEWIN())          # glass fills the photo outline (no frame, no engraving)
+    w2 = Polygon(D.AFTWIN())
     g = unary_union([h, w1, w2])
     return warp_geom(g, lambda a: a * S)
 
 def keepout(S, side):
-    """hatch region (above its engraved outline), main wheel and, on the right, the cargo door."""
+    """hatch region (above its engraved outline) and, on the right, the cargo door."""
     from shapely.geometry import box
     hatch = [(1.518, 1.029), (1.597, 0.942), (1.703, 0.847), (1.809, 0.800), (2.076, 0.781), (2.330, 0.776),
              (2.344, 0.80), (2.346, 1.069), (2.348, 1.269), (2.340, 1.40), (2.34, 2.0), (1.40, 2.0)]
-    from shapely.geometry import Point
-    k = [Polygon(hatch).buffer(0.012), Point(4.02, 0.36).buffer(0.225 + 0.022)]   # + main wheel (retracted), 0.3 mm clear
+    k = [Polygon(hatch).buffer(0.012)]
     if side == 'R': k.append(box(2.375, 0.775, 3.18, 1.31).buffer(0.012))
     return warp_geom(unary_union(k), lambda a: a * S)
 
@@ -150,7 +215,7 @@ def main(v1_fus, v1_wing, v2dir, out):
     S = 1000 / 72
     win1 = dict(ws=(18.88, 27.25, 11.29, 19.45), side=(28.16, 40.63, 11.81, 17.85), aft=(41.97, 45.09, 12.37, 17.43))
     win2 = dict(ws=(1.555 * S, 2.34 * S, 0.78 * S, 1.42 * S), side=(2.38 * S, 3.095 * S, 0.945 * S, 1.295 * S),
-                aft=(3.175 * S, 3.35 * S, 0.97 * S, 1.27 * S))
+                aft=(3.245 * S, 3.405 * S, 1.01 * S, 1.22 * S))
     A, B = correspondences(P1, P2, win1, win2, m1, m2)
     nf = 8                                                   # last 8 pairs are on the fin
     def basis(a):
@@ -179,32 +244,18 @@ def main(v1_fus, v1_wing, v2dir, out):
                 out.append(warp_geom(p, hull_fn))
         return unary_union(out)
     res = {}
+    v1L = {c: fn_geom(shape(L1['body0'][c])) for c in ('navy', 'blue')}     # V1 lettering (port), warped to V2
     for side, tb, te, tf in (('L', 'body0', 'engine0', 'float0'), ('R', 'body1', 'engine1', 'float1')):
-        body = {c: fn_geom(shape(L1[tb][c])) for c in ('navy', 'blue')}
-        # keep the cheatlines clear of the engraved hatch line (and of the starboard cargo door): the V1 stripe
-        # top touches the V2 hatch sill by ~0.3 mm, which would leave slivers beyond the groove
+        body = photo_body(v1L, S, side)
+        # keep the livery clear of the engraved hatch line and (right) the cargo door
         body = {c: g.difference(keepout(S, side)) for c, g in body.items()}
-        # nacelle: bounding boxes of the nacelle region (z > 26 mm, x 40..70)
-        def nacbox(m):
-            c = m.vertices; s = (c[:, 2] > 27.5) & (c[:, 0] > 38) & (c[:, 0] < 70); v = c[s]
-            return (v[:, 0].min(), v[:, 2].min(), v[:, 0].max(), v[:, 2].max())
-        fa = affine_from_boxes(nacbox(m1), nacbox(m2))
-        eng_navy = shape(L1[te]['navy']); parts = list(getattr(eng_navy, 'geoms', [eng_navy]))
-        stripe = max(parts, key=lambda p: p.area); letters = [p for p in parts if p is not stripe]
-        lb = unary_union(letters).bounds
-        box = tuple(np.r_[fa(np.array([lb[:2]]))[0], fa(np.array([lb[2:]]))[0]])
+        box = tuple(np.array(PL.LAKE_BOX) * S)                # position and size from the N8421B photo
         txt = lake250(box)
         if side == 'R':      # right side is seen from +y: mirror in x so it reads correctly there
             txt = warp_geom(txt, lambda a: np.c_[box[0] + box[2] - a[:, 0], a[:, 1]])
-        eng = dict(navy=unary_union([warp_geom(stripe, fa), txt]),
-                   blue=warp_geom(shape(L1[te]['blue']), fa))
-        # floats: side box of the painted float side. V1: bounds of the float0 material in FINAL.blend (mm).
-        # V2: float from geom.wing_float, top = wing lower surface (~ zle) at the float station.
-        import geom as G
-        le, ch, zle, t = G.wing_station(3.62); x0 = le - 0.02
-        fb1 = (45.9, 3.9, 58.8, 14.9); fb2 = (x0 * S, (zle + 0.03 - 0.86) * S, (x0 + 0.88) * S, zle * S)
-        ff = affine_from_boxes(fb1, fb2)
-        flo = {c: warp_geom(shape(L1[tf][c]), ff) for c in ('navy', 'blue')}
+        nn, nb = PL.nacelle_bands()                       # stripe traced from the N8421B photo
+        eng = dict(navy=unary_union([warp_geom(nn, lambda a: a * S), txt]), blue=warp_geom(nb, lambda a: a * S))
+        flo = float_bands(S)                              # same on both sides (no lettering)
         res[side] = dict(body=body, engine=eng, float=flo)
         for nm, grp in (('body', body), ('engine', eng), ('float', flo)):
             rasterize([(grp['navy'], NAVY), (grp['blue'], BLUE)], os.path.join(out, '%s%d.png' % (nm, 0 if side == 'L' else 1)))

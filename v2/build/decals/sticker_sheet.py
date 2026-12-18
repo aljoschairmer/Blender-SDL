@@ -1,7 +1,7 @@
 """A4 print&cut sticker sheet (PDF with CutContour spot colour + SVG), placement guide, instructions."""
 import sys, numpy as np
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sticker_set import build, parts, NAVY, BLUE, WIN
+from sticker_set import build, parts, NAVY, BLUE, WIN, BLACK
 from shapely import affinity
 from reportlab.pdfgen import canvas
 from reportlab.lib.units import mm
@@ -10,13 +10,13 @@ from reportlab.lib.utils import ImageReader
 
 OUTDIR = sys.argv[1]; RF = sys.argv[2]
 A4W, A4H = 210, 297; M = 10
-COLS = {'navy': NAVY, 'blue': BLUE, 'win': WIN}
+COLS = {'navy': NAVY, 'blue': BLUE, 'win': WIN, 'black': BLACK}
 SPARE = {'registration N8421B', 'nacelle Lake 250', 'wing float stripe', 'aft window', 'cheatline end tab'}
 def ids(*labels):
     """'L4/R4' style id list for the given sticker names (both sides)."""
     out = []
     for lb in labels:
-        q = [o['id'] for o in stk if o['label'] == lb]
+        q = [o['id'] for o in stk if o['label'] == lb or o['label'].startswith(lb + ' (')]
         if q: out.append('/'.join(q))
     return ', '.join(out)
 
@@ -67,7 +67,7 @@ header('N8421B  Lake LA-250 Renegade  1:72  V2  -  exact-fit stickers / passgena
        ['PRINT AT 100 % (no "fit to page"). Check the 50 mm bar and 10 mm square below. Magenta hairline = spot colour "CutContour" (cut path, not printed).',
         'Shapes are unrolled from the 3D model surface (true size, distortion mostly < 1 %). L = left side, R = right side. Names: page 3. Placement: page 2.'])
 for o, tag, ox, oy in place:
-    for k in ('win', 'navy', 'blue'):
+    for k in ('win', 'black', 'navy', 'blue'):
         if k in o['layers'] and not o['layers'][k].is_empty:
             c = COLS[k]; pdf.setFillColorRGB(c[0] / 255, c[1] / 255, c[2] / 255)
             pdf.drawPath(path_from(o['layers'][k], ox, oy), stroke=0, fill=1, fillMode=0)
@@ -87,7 +87,7 @@ pdf.setFont('Helvetica', 6.5); pdf.drawString((M + 53) * mm, (yb + 0.3) * mm, '5
 pdf.setLineWidth(0.3); pdf.setStrokeColor(black); pdf.rect((M + 70) * mm, (yb - 2) * mm, 10 * mm, 10 * mm, stroke=1, fill=0)
 pdf.drawString((M + 82) * mm, (yb + 0.3) * mm, '10 x 10 mm')
 pdf.setFont('Helvetica', 6)
-pdf.drawString(M * mm, 10 * mm, 'Colours (sRGB): navy #082038  blue #306078  windows #273F4B  (white = model / clear film).  '
+pdf.drawString(M * mm, 10 * mm, 'Colours (sRGB): navy #082038  blue #306078  windows #273F4B  bow strip #101010 (matte)  (white = model / clear film).  '
                'Source: V2 livery (v2/build/livery.py), unrolled from the V2 print surface with LSCM + ARAP.')
 pdf.showPage()
 
@@ -115,7 +115,7 @@ txt = [
  ('', 'Best: print & cut on CLEAR glossy sticker foil (inkjet or laser), cutter reads the "CutContour" path (Silhouette, Cricut, Brother ScanNCut, or any sign shop).'),
  ('', 'Alternative: print on CLEAR waterslide decal paper, seal with clear varnish, cut along the magenta line by hand, soak and slide on.'),
  ('', 'White is not printed: the white model shows through the clear film. Print at 100 %, check the 50 mm bar and the 10 mm square.'),
- ('', 'Order: windows (' + ids('windshield', 'side window', 'aft window') + ') -> cheatline front (' + ids('cheatline front + RENEGADE') + ') -> cheatline rear (' + ids('cheatline rear') + ')'),
+ ('', 'Order: bow strip (' + ids('bow strip') + ', left and right half meet on the centre line) -> windows (' + ids('windshield', 'side window', 'aft window') + ') -> cheatline front (' + ids('cheatline front + RENEGADE') + ') -> cheatline rear (' + ids('cheatline rear') + ')'),
  ('', '-> lower rear strip (' + ids('cheatline lower rear') + ') -> registration (' + ids('registration N8421B') + ') -> fin stripes (' + ids('fin stripe upper', 'fin stripe lower') + ') -> nacelle (' + ids('nacelle Lake 250') + ') -> floats (' + ids('wing float stripe') + ').'),
  ('', 'Glue wings and stand first. Front and rear cheatline parts butt together. Windshield (' + ids('windshield') + ') wraps over the roof to the centre line (~3 % stretch).'),
  ('', 'Use tweezers and a soft cloth. Nacelle sticker (' + ids('nacelle Lake 250') + ') sits on a doubly curved surface (~5 % stretch): warm gently with a hair dryer and press on.'),
@@ -125,7 +125,7 @@ txt = [
  ('', 'Am besten: Print & Cut auf KLARER, glaenzender Aufkleberfolie; der Plotter schneidet entlang "CutContour" (Silhouette, Cricut, ScanNCut, Werbetechnik).'),
  ('', 'Alternative: auf KLARES Wasserschiebebild-Papier drucken, mit Klarlack versiegeln, an der Magenta-Linie ausschneiden, einweichen, aufschieben.'),
  ('', 'Weiss wird nicht gedruckt: das weisse Modell scheint durch die klare Folie. Mit 100 % drucken, 50-mm-Balken und 10-mm-Quadrat nachmessen.'),
- ('', 'Reihenfolge: Fenster (' + ids('windshield', 'side window', 'aft window') + ') -> Zierstreifen vorne (' + ids('cheatline front + RENEGADE') + ') -> hinten (' + ids('cheatline rear') + ') -> unterer Streifen hinten (' + ids('cheatline lower rear') + ')'),
+ ('', 'Reihenfolge: schwarzer Bugstreifen (' + ids('bow strip') + ', linke und rechte Haelfte stossen auf der Mittellinie) -> Fenster (' + ids('windshield', 'side window', 'aft window') + ') -> Zierstreifen vorne (' + ids('cheatline front + RENEGADE') + ') -> hinten (' + ids('cheatline rear') + ') -> unterer Streifen hinten (' + ids('cheatline lower rear') + ')'),
  ('', '-> Kennzeichen (' + ids('registration N8421B') + ') -> Finnenstreifen (' + ids('fin stripe upper', 'fin stripe lower') + ') -> Gondel (' + ids('nacelle Lake 250') + ') -> Schwimmer (' + ids('wing float stripe') + ').'),
  ('', 'Fluegel und Staender vorher kleben. Vorderer und hinterer Zierstreifen stossen aneinander. Frontscheibe (' + ids('windshield') + ') laeuft ueber das Dach bis zur Mittellinie (~3 % Dehnung).'),
  ('', 'Mit Pinzette und weichem Tuch andruecken. Gondel-Aufkleber (' + ids('nacelle Lake 250') + ') liegt auf doppelt gekruemmter Flaeche (~5 % Dehnung): leicht foehnen und andruecken.'),
@@ -156,7 +156,7 @@ def svg_path(g, ox, oy):
 L = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{A4W}mm" height="{A4H}mm" viewBox="0 0 {A4W} {A4H}">',
      '<title>N8421B 1:72 V2 exact-fit stickers</title>', '<g id="artwork">']
 for o, tag, ox, oy in place:
-    for k in ('win', 'navy', 'blue'):
+    for k in ('win', 'black', 'navy', 'blue'):
         if k in o['layers'] and not o['layers'][k].is_empty:
             c = COLS[k]; L.append(f'<path fill="rgb{c}" fill-rule="evenodd" d="{svg_path(o["layers"][k], ox, oy)}"/>')
     L.append(f'<text x="{ox:.2f}" y="{A4H - (oy + o["h"] + 0.8):.2f}" font-family="Helvetica,Arial" font-size="1.9" font-weight="bold">{o["id"]}{tag}</text>')

@@ -162,22 +162,48 @@ def wing_panel(y0, y1, side=1, n=14, tip_cap=True):
     if side < 0: secs = [s[::-1] for s in secs]
     return loft(secs)
 
-# ---------------------------------------------------------------- floats (tall, fin-like, NOT VERIFIED in detail)
+# ---------------------------------------------------------------- floats
+# Wing-tip floats, boxy as on N8407W (same Renegade scheme), N218L and N1402C (the N8421B photo does not show
+# them): flat top against the wing, upper front edge near vertical running into a large radius at the bottom
+# front, near-flat bottom falling slightly aft, straight vertical rear edge. Side view on N8407W against the
+# wing chord at the float station (1.23 m): length ~0.88 m, visible depth below the wing ~0.70 m. Plan width
+# 0.30 m (three-view front, ~0.33). Flat sides, rounded bottom edges, rounded nose in plan view.
+FLOAT = dict(y=3.62, L=0.88, H=0.76, W=0.30, a=0.30, b=0.55, drop=0.03, nose=0.12, rb=0.09)
+
+def float_box():
+    le, ch, zle, t = wing_station(FLOAT['y'])
+    x0 = le - 0.02; zt = zle + 0.03          # top buried inside the wing
+    return x0, zt, zt - FLOAT['H']
+
+def float_bottom(x):
+    F = FLOAT; x0, zt, zb = float_box(); a, b = F['a'] * F['L'], F['b'] * F['H']
+    s = np.clip(x - x0, 0, F['L'])
+    front = zb + b - b * np.sqrt(np.clip(1 - ((a - s) / a) ** 2, 0, 1))
+    return np.where(s < a, front, zb - F['drop'] * (s - a) / (F['L'] - a))
+
+def float_profile(n=60):
+    """side outline (x, z) of the float, top at the buried top line."""
+    x0, zt, zb = float_box(); xs = x0 + np.linspace(0, FLOAT['L'], n)
+    return np.r_[[[x0, zt]], np.c_[xs, float_bottom(xs)], [[x0 + FLOAT['L'], zt]]]
+
 def wing_float(side=1):
-    y = 3.62; le, ch, zle, t = wing_station(y)
-    x0, L, H, Wd = le - 0.02, 0.88, 0.86, 0.30
-    zt = zle + 0.03          # top buried inside the wing
+    F = FLOAT; x0, zt, zb = float_box(); L = F['L']
+    ss = np.r_[0.004, 0.015, 0.035, 0.06, 0.09, 0.12, np.linspace(0.16, 0.95, 16), 0.975, 0.99, 1.0]
     secs = []
-    for s in np.linspace(0, 1, 16):
-        # side outline: rounded nose low, flat top, bottom rising aft
-        x = x0 + s * L
-        bot = zt - H * (0.25 + 0.75 * np.sin(np.pi / 2 * min(1, s / 0.35))) if s < 0.55 else zt - H * (1 - 0.6 * (s - 0.55) / 0.45)
-        w = Wd / 2 * (0.35 + 0.65 * np.sin(np.pi / 2 * min(1, s / 0.3))) * (1 - 0.6 * max(0, s - 0.7) / 0.3)
-        hgt = zt - bot; ring = []
-        for th in np.linspace(0, 2 * np.pi, 24, endpoint=False):
-            c, sn = np.cos(th), np.sin(th)
-            ring.append((x, side * y + w * np.sign(c) * abs(c) ** 0.7, bot + hgt / 2 + hgt / 2 * np.sign(sn) * abs(sn) ** 0.5))
-        secs.append(np.array(ring))
+    for s in ss:
+        x = x0 + s * L; f = min(1.0, s * L / F['nose'])
+        w = F['W'] / 2 * np.sqrt(max(0.0, 1 - (1 - f) ** 2))          # rounded nose in plan
+        if s > 0.97: w *= 1 - 0.25 * (s - 0.97) / 0.03                  # small rounding of the aft edges
+        zbx = float(float_bottom(x)); h = zt - zbx; rb = min(F['rb'], 0.9 * w, h / 2)
+        ring = []
+        ring += [(w, z) for z in np.linspace(zt, zbx + rb, 8, endpoint=False)]
+        ring += [(w - rb + rb * np.cos(t), zbx + rb + rb * np.sin(t)) for t in np.linspace(0, -np.pi / 2, 6, endpoint=False)]
+        ring += [(y, zbx) for y in np.linspace(w - rb, -(w - rb), 4, endpoint=False)]
+        ring += [(-(w - rb) + rb * np.cos(t), zbx + rb + rb * np.sin(t)) for t in np.linspace(-np.pi / 2, -np.pi, 6, endpoint=False)]
+        ring += [(-w, z) for z in np.linspace(zbx + rb, zt, 8, endpoint=False)]
+        ring += [(y, zt) for y in np.linspace(-w, w, 4, endpoint=False)]
+        secs.append(np.array([(x, side * F['y'] + yy, zz) for yy, zz in ring]))
+    if side < 0: secs = [q[::-1] for q in secs]
     return loft(secs)
 
 # ---------------------------------------------------------------- pylon
@@ -249,17 +275,29 @@ def propeller():
     return union(blades)
 
 # ---------------------------------------------------------------- tail
-FIN_TE = pchip([[0.90, 8.27], [0.97, 8.30], [1.95, 8.49], [2.25, 8.49]])
+# Rudder trailing edge below the stab: near vertical at x ~8.48-8.49 (N1402C landmarks, N8407W tail photo), large
+# rounded lower aft corner (N8407W: corner ~(8.41, 0.95), meeting the hull bottom at ~(8.15, 0.90)). On the N8421B
+# photo the rudder is deflected ~7 deg to starboard (apparent TE x 8.40 on the centre plane), so its TE is not used.
+FIN_TE = pchip([[0.90, 8.20], [0.915, 8.30], [0.94, 8.38], [0.97, 8.43], [1.01, 8.46], [1.08, 8.475], [1.30, 8.483],
+                [1.95, 8.49], [2.25, 8.49]])
+# Rudder hinge line (on the centre plane, so the deflection does not move it): N8421B photo (8.034, 2.062) and
+# (7.945, 1.75), N8407W lower end (7.80, 0.87).
+def hinge_x(z): return 8.034 + 0.213 * (z - 2.062)
 def fin_le(z): return 6.57 + 0.76 * (z - 1.51)
+# Triangular trailing-edge cut-out the elevator runs in (N8421B, N8407W, N218L side photos): above the stab the TE
+# runs straight down to a corner at (8.555, 2.825), then one diagonal edge (dx/dz ~1.6) forward and down onto the
+# stab top at x 8.03 (N218L: apex 8.13 / 2.55; N8421B: line from 8.59 / 2.87, occluded by the stab below 2.61,
+# extends to 7.98; N8407W corner 8.59 / 2.77). Below the stab the rudder top runs just under it at z ~2.37-2.39
+# (N218L 8.11 / 2.37 -> 8.44 / 2.39), rounding into the TE at ~2.28.
+NOTCH_Z = [2.25, 2.31, 2.345, 2.37, 2.385, 2.50, 2.825, 3.19]
+NOTCH_X = [8.49, 8.485, 8.46, 8.42, 8.03, 8.03, 8.555, 8.585]
 def fin_te(z):
     if z <= 2.25: return float(FIN_TE(z))
-    if z <= 2.29: return 8.49 - (8.49 - 8.42) * (z - 2.25) / 0.04
-    if z <= 2.52: return 8.42
-    return 8.50 + (8.585 - 8.50) * (z - 2.55) / (3.19 - 2.55) if z > 2.55 else 8.42 + (8.50 - 8.42) * (z - 2.52) / 0.03
+    return float(np.interp(z, NOTCH_Z, NOTCH_X))
 
 def fin():
     secs = []
-    for z in np.r_[np.linspace(0.90, 2.25, 10), 2.27, 2.29, 2.40, 2.52, 2.55, np.linspace(2.7, 3.19, 5)]:
+    for z in np.r_[0.90, 0.915, 0.94, 0.97, 1.01, 1.08, np.linspace(1.20, 2.25, 8), 2.31, 2.345, 2.37, 2.385, 2.45, 2.50, 2.61, 2.72, 2.825, np.linspace(2.95, 3.19, 3)]:
         le, te = fin_le(z), fin_te(z); ch = te - le
         af = naca4('0012' if z > 1.0 else '0015', 30, te=TE_MIN / ch)
         secs.append(np.c_[le + af[:, 0] * ch, af[:, 1] * ch, np.full(len(af), z)])
@@ -276,19 +314,87 @@ def stab():
         secs.append(np.c_[x, np.full(len(x), y), z])
     return loft(secs[::-1])
 
-# ---------------------------------------------------------------- retracted main gear (tyre half exposed)
-def main_wheel(side=1):
-    """retracted main wheel, partly exposed at the hull side (N1402C in flight). 6.00-6 tyre, 0.44 m."""
-    w = trimesh.creation.cylinder(radius=0.22, height=0.15, sections=40)
-    w.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
-    w.apply_translation([4.02, side * (float(half_beam(4.02)) - 0.07), 0.36]); return w
+# Main gear: retracted into the wing root (N1402C in flight, gear up: hull side clean, gear under the wing root;
+# N8421B photo: hull stripes run on unbroken where V2.0 had placed an exposed wheel). Not modelled: flush.
+
+# ---------------------------------------------------------------- black bow strip (paint, not geometry)
+# Matte black non-skid strip on the top centreline of the bow, from the windshield forward to the stem, and a black
+# cap over the stem face down to the forefoot (N1404Y photos 00/01; the owner confirms it for N8421B, where the
+# original photo does not show it clearly). Half-width 0.12 m at the stem -> 0.20 m at the windshield: read on
+# N1404Y against the deck width, NOT VERIFIED.
+# Straight edges (half-width linear in x) so print sticker and render are cut exactly on planes (bow_strip_planes).
+BOW_STRIP = dict(x=[0.0, 1.5], hw=[0.12, 0.20], x_end=1.50, z_min=0.30, x_cap=0.40)
+
+def bow_strip_mask(c, n, s=1.0):
+    """faces (centres c, normals n; lengths in m * s) that carry the black bow strip: inside the planes of
+    bow_strip_planes, and top deck (n_z > 0.35) or, ahead of x_cap, the whole stem cap."""
+    B = BOW_STRIP; hw = np.interp(c[:, 0], np.array(B['x']) * s, np.array(B['hw']) * s)
+    return ((c[:, 0] < B['x_end'] * s) & (np.abs(c[:, 1]) < hw) & (c[:, 2] > B['z_min'] * s)
+            & ((n[:, 2] > 0.35) | (c[:, 0] < B['x_cap'] * s)))
+
+def bow_strip_planes(s=1.0):
+    """(origin, inward normal) of the planes bounding the bow strip, lengths in m * s."""
+    B = BOW_STRIP; (x0, x1), (h0, h1) = B['x'], B['hw']; out = []
+    for sg in (-1, 1):
+        d = np.array([x1 - x0, sg * (h1 - h0), 0.0]); nrm = np.array([d[1], -d[0], 0.0]) * sg   # points to y = 0
+        out.append((np.array([x0, sg * h0, 0.0]) * s, nrm / np.linalg.norm(nrm)))
+    out += [(np.array([0, 0, B['z_min']]) * s, np.array([0, 0, 1.0])), (np.array([B['x_end'], 0, 0]) * s, np.array([-1.0, 0, 0]))]
+    return out
+
+# ---------------------------------------------------------------- roof fairing (pylon forward fairing)
+# Round fairing on the cabin roof from behind the hatches into the pylon leading edge, with a dark round
+# intake at its nose: N8421B photo (c. 1995) and N1404Y (LA-270T). N1402C (2015) does not have it.
+# Measured on the N8421B photo with the solved camera (rays to the centre plane): nose x 2.70, axis z 1.615,
+# top z 1.73 (1.70 where it meets the pylon), dia. 0.23 m, intake dia. ~0.07 m. Its far side is not seen.
+# Re-measured (silhouette rays, corrected by the same rays through the model render): slim at the nose and growing
+# aft: dia. 0.16 at x 2.83 -> 0.22 at x 3.29, top 1.705 -> 1.75, bottom ~1.54 -> 1.53; blunt nose (0.06 long) with a
+# large forward intake (dia. ~0.09, white lip around it), centre z ~1.62.
+# Intake re-measured on the dark opening, compared pixel by pixel with a render through the same camera: mouth centre
+# x 2.75 / z 1.61 (nose 0.045 aft of the earlier 2.70), mouth dia. ~0.10. N1404Y side photo: open round mouth filling
+# most of the nose, thin rounded lip, tube flaring aft. Model: lip front 0.86 x the tube radius (lip ~0.019 m =
+# 0.26 mm), 0.25 m deep.
+# Top line re-measured (photo edge gradient vs the same edge in a render through the solved camera): top z 1.711 at
+# x 2.85, highest 1.739 at 3.05, then sloping down to the pylon: 1.731 @3.20, 1.716 @3.35, 1.694 @3.50.
+ROOF = dict(x0=2.745, x1=3.80, zc=1.615, r=0.115, nose=0.07, intake_r=0.050, intake_d=0.25, lip=0.86, fil_x0=0.05, fil_len=0.22, fil_w=1.15,
+            r_x=[2.745, 2.85, 3.05, 3.29, 3.50], r_v=[0.080, 0.080, 0.095, 0.100, 0.100],
+            zc_x=[2.745, 2.85, 3.05, 3.29, 3.50, 3.80], zc_v=[1.613, 1.631, 1.644, 1.625, 1.594, 1.594])
+
+def roof_fairing():
+    """round tube on the cabin roof, blunt nose with a large intake, growing aft into the pylon (N8421B photo: slim
+    cylinder; N8407W / N218L the same). The nose hangs free (round underside, roof seen under it); from 0.05 m behind
+    the lip the tube's full width drops down into the roof (sides flaring to 1.15 r), the underside sloping down aft."""
+    R = ROOF; secs = []
+    xn = R['x0'] + R['nose']
+    xs = np.r_[R['x0'] + R['nose'] * (1 - np.cos(np.linspace(0.0, np.pi / 2, 8))), np.linspace(xn + 0.03, R['x1'], 18)]
+    th = np.linspace(0.0, np.pi, 17)                                  # upper half, +y over the top to -y
+    nl = 15; tl = np.linspace(0, 1, nl + 2)[1:-1]                     # lower half samples (path parameter)
+    for x in xs:
+        r0 = float(np.interp(x, R['r_x'], R['r_v'])); zc = float(np.interp(x, R['zc_x'], R['zc_v']))
+        if x < xn: k = R['lip'] + (1 - R['lip']) * np.sqrt(max(0.0, 1 - ((xn - x) / R['nose']) ** 2))   # open mouth, rounded lip
+        else: k = 1.0 - 0.28 * np.clip((x - 3.55) / 0.25, 0, 1)    # tapers into the pylon (LE 3.53)
+        r = r0 * k; zb = float(top_c(x)) - 0.04                     # foot buried in the roof
+        ring = [(x, r * np.cos(t), zc + r * np.sin(t)) for t in th]
+        # lower half: a round underside at the free nose (roof seen under it); behind it the tube's full width drops
+        # straight down into the roof with a small flare, so the underside slopes down aft at full width
+        # (N8421B photo, contrast-enhanced; N1404Y side photo)
+        f = float(np.clip((x - R['x0'] - R['fil_x0']) / R['fil_len'], 0, 1)); f = f * f * (3 - 2 * f)
+        D = max(r, zc - zb); fw = R['fil_w']
+        L1 = D; L2 = 2 * r * fw                                       # box path: down the -y side, across, up the +y side
+        for t in tl:
+            a = np.pi + t * np.pi; cy, cz = r * np.cos(a), zc + r * np.sin(a)        # semicircle
+            u = t * (2 * L1 + L2)
+            if u < L1: q = u / L1; by, bz = -r * (1 + (fw - 1) * q ** 3), zc - D * q
+            elif u < L1 + L2: by, bz = -r * fw + (u - L1), zc - D
+            else: q = 1 - (u - L1 - L2) / L1; by, bz = r * (1 + (fw - 1) * q ** 3), zc - D * q
+            ring.append((x, (1 - f) * cy + f * by, (1 - f) * cz + f * bz))
+        secs.append(np.array(ring)[::-1])
+    return loft(secs)
 
 def assemble():
     parts = dict(hull=hull(), fin=fin(), stab=stab(), pylon=pylon(), nacelle=nacelle(), spinner=spinner(),
                  wing_center=wing_panel(-0.70, 0.70, 1, n=6, tip_cap=False),
                  wing_L=wing_panel(0.70, WING['tip_y'], -1), wing_R=wing_panel(0.70, WING['tip_y'], 1),
-                 float_L=wing_float(-1), float_R=wing_float(1), prop=propeller(),
-                 wheel_L=main_wheel(1), wheel_R=main_wheel(-1))
+                 float_L=wing_float(-1), float_R=wing_float(1), prop=propeller(), roof=roof_fairing())
     return parts
 
 if __name__ == '__main__':

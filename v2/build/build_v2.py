@@ -33,26 +33,71 @@ def d_shape(r, flat, h, p0, n=48):
     cs = mf.CrossSection([pts]); M = mf.Manifold.extrude(cs, h).translate([p0[0], p0[1], p0[2]])
     return G.from_mf(M)
 
-def text_solid(lines, heights, width_mm, depth, origin):
-    """engraving cutter from text (DejaVu Sans Bold), centred at origin (x along +x, reading from -y side)."""
-    px = 40; W = int(width_mm * px); H = int(sum(h * 1.5 for h in heights) * px)
-    im = Image.new('L', (W, H), 0); dr = ImageDraw.Draw(im); y = 0
-    for t, h in zip(lines, heights):
+STAND = dict(a=33.0, b=20.0, rim=3.2, spine=2.6, cap=16.0, t=1.8, ch=0.4, txt=0.5, foot_dx=9.0)
+
+def text_polys(lines, heights, widths):
+    """2D text outlines (DejaVu Sans Bold) per line, each scaled to fit its max width; local u right, v up,
+    lines stacked downward from v=0, block centred on u=0. Returns a shapely geometry in mm."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    px = 60; out = []; v0 = 0.0
+    for t, h, wmax in zip(lines, heights, widths):
         f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', int(h * px * 1.37))
-        w = dr.textlength(t, font=f); dr.text(((W - w) / 2, y), t, fill=255, font=f); y += int(h * 1.5 * px)
-    a = np.asarray(im) > 127
-    cnts, hier = cv2.findContours(a.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
-    polys = []
-    for c, h in zip(cnts, hier[0]):
-        if len(c) < 3: continue
-        p = c[:, 0, :] / px; p = np.c_[p[:, 0] - W / px / 2, -(p[:, 1] - H / px / 2)]
-        ar = 0.5 * np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1])
-        outer = h[3] < 0
-        if (ar > 0) != outer: p = p[::-1]          # outer CCW, holes CW (Positive fill rule)
-        polys.append(p)
-    cs = mf.CrossSection([p for p in polys])
-    M = mf.Manifold.extrude(cs, depth + 1.0).translate([origin[0], origin[1], origin[2] - depth])
-    return G.from_mf(M)
+        l, tp, r, b = f.getbbox(t); W, H = r - l + 20, b - tp + 20
+        im = Image.new('L', (W, H), 0); ImageDraw.Draw(im).text((10 - l, 10 - tp), t, fill=255, font=f)
+        a = (np.asarray(im) > 127).astype(np.uint8)
+        cnts, hier = cv2.findContours(a, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+        polys = []
+        for i, (c, hh) in enumerate(zip(cnts, hier[0])):
+            if len(c) < 3 or hh[3] >= 0: continue
+            holes = [cnts[k][:, 0, :] for k in range(len(cnts)) if hier[0][k][3] == i and len(cnts[k]) >= 3]
+            polys.append(Polygon(c[:, 0, :], holes))
+        g = unary_union(polys); bx = g.bounds; sc = min(h / ((bx[3] - bx[1]) / px), wmax / ((bx[2] - bx[0]) / px)) / px
+        from shapely import affinity
+        g = affinity.translate(g, -(bx[0] + bx[2]) / 2, -bx[1])       # u centred, top of glyphs at v=0 (image y down)
+        g = affinity.scale(g, sc, -sc, origin=(0, 0))                     # mm, v up; glyph top at 0, baseline at -cap
+        hh_ = (bx[3] - bx[1]) * sc
+        out.append(affinity.translate(g, 0, v0)); v0 -= hh_ * 1.55
+    return unary_union(out)
+
+def make_stand(xs, zb, zk):
+    """oval frame base + swept blade post (foot aft, top at the socket). Frame x along the model, mm."""
+    from shapely.geometry import Point, box as sbox
+    from shapely import affinity
+    from shapely.ops import unary_union
+    T = STAND; a, b = T['a'], T['b']
+    ell = lambda cx, A, B: affinity.scale(Point(cx, 0).buffer(1.0, 128), A, B)
+    outer = ell(xs, a, b)
+    xf = xs + T['foot_dx']; x_cap = xs - a + T['cap']
+    inner = ell(xs, a - T['rim'], b - T['rim'])
+    solid_in = unary_union([sbox(xs - a - 1, -T['spine'], xs + a + 1, T['spine']),           # centre spine
+                            sbox(xs - a - 1, -b - 1, x_cap, b + 1),                          # front cap / name plate
+                            ell(xf, 9.5, 6.0)])                                              # post foot pad
+    holes = inner.difference(solid_in).buffer(-1.2).buffer(1.2)                              # 1.2 mm fillets
+    plate = outer.difference(holes)
+    def ext(g, h, z0):
+        from shapely.geometry.polygon import orient                                    # outer CCW, holes CW (Positive rule)
+        polys = [orient(p, 1.0) for p in (g.geoms if hasattr(g, 'geoms') else [g])]
+        ms = [G.from_mf(mf.Manifold.extrude(mf.CrossSection([np.array(p.exterior.coords)[:-1]] +
+              [np.array(r.coords)[:-1] for r in p.interiors]), h).translate([0, 0, z0])) for p in polys]
+        return G.union(ms) if len(ms) > 1 else ms[0]
+    base = G.union([ext(plate, T['t'], zb), ext(plate.buffer(-T['ch'], join_style=2), T['ch'] + 0.01, zb + T['t'] - 0.005)])
+    zt = zb + T['t'] + T['ch']                                                               # plate top
+    # raised name plate text, reading from the front (u -> -y, v -> +x)
+    xc = x_cap - 1.6; half = lambda x: b * np.sqrt(max(0.0, 1 - ((x - xs) / a) ** 2)) - T['rim'] - 0.6
+    txt = text_polys(['N8421B', 'LAKE LA-250'], [4.2, 2.0], [2 * half(xc - 4.2), 2 * half(xc - 9.2)])
+    txt = affinity.affine_transform(txt, [0, 1, -1, 0, xc, 0])     # (u, v) -> (x = xc + v, y = -u)
+    letters = ext(txt, T['txt'] + 0.2, zt - 0.2)
+    # swept blade post: elliptical sections, foot aft and flared, vertical at the top
+    secs = []; z0, z1 = zb + 1.0, zk - 0.4; n = 64; ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    for t in np.r_[0.0, np.linspace(0.04, 1.0, 26)]:
+        z = z0 + t * (z1 - z0); h = max(0.0, z - zt)
+        cx = xs + T['foot_dx'] * (1 - t) ** 1.7
+        ax = 6.0 - 3.4 * t + 2.2 * np.exp(-h / 1.3); ay = 3.0 - 0.8 * t + 2.0 * np.exp(-h / 1.3)
+        secs.append(np.c_[cx + ax * np.cos(ang), ay * np.sin(ang), np.full(n, z)])
+    post = G.loft(secs)
+    info = dict(z_plate_top=round(zt, 3), x_cap=round(x_cap, 3), base_mm=[2 * a, 2 * b])
+    return G.union([base, letters, post]), info
 
 def build(out):
     os.makedirs(out, exist_ok=True)
@@ -68,7 +113,7 @@ def build(out):
         P['stab'] = G.diff(P['stab'], D.stab_cutters(P['stab']))
         for s, k in ((-1, 'wing_L'), (1, 'wing_R')):
             P[k] = G.diff(P[k], D.wing_cutters(P[k], s))
-    P['nacelle'] = G.diff(P['nacelle'], D.nacelle_cutters() + (D.nacelle_grooves(P['nacelle']) if grooves else []))
+    P['nacelle'] = G.diff(P['nacelle'], D.nacelle_cutters())
     vent, vent_floor = D.pylon_cutters(P['pylon'])
     P['pylon'] = G.diff(P['pylon'], vent)
     Q = {k: mm(v) for k, v in P.items()}
@@ -90,7 +135,8 @@ def build(out):
     hole = cyl(1.0, 3.6, [xb - 1.8 + 0.25, 0, zt], 'x')
 
     # ---- fuselage
-    fus = G.union([Q[k] for k in ('hull', 'fin', 'stab', 'pylon', 'nacelle', 'wing_center', 'wheel_L', 'wheel_R')])
+    fus = G.union([Q[k] for k in ('hull', 'roof', 'fin', 'stab', 'pylon', 'nacelle', 'wing_center')])
+    fus = G.diff(fus, [mm(c) for c in D.roof_intake()])
 
     # ---- centre of mass of the whole model -> stand socket
     allm = [fus, wings['wing_L'], wings['wing_R'], prop]
@@ -112,27 +158,23 @@ def build(out):
         drains.append(cyl(1.0, 6.0, [x_, 0, float(l[0, 2]) + 1.0], 'z'))
     fus = G.diff(fus, slots + [hole, socket] + cav + drains)
 
-    # ---- stand: oval base, tapered post, D pin; engraved name plate on the base
+    # ---- stand (after the V1 stand, improved): open oval frame with a centre spine, swept blade post with a
+    # filleted foot, raised name plate in the front cap (reads from the front), chamfered top edges
     zb = zk - 28.0
-    base = trimesh.creation.cylinder(radius=1.0, height=1.6, sections=96); base.apply_scale([31, 19, 1])
-    base.apply_translation([xs, 0, zb + 0.8])
-    bev = trimesh.creation.cylinder(radius=1.0, height=0.6, sections=96); bev.apply_scale([30.4, 18.4, 1]); bev.apply_translation([xs, 0, zb + 1.9])
-    sec = []
-    for z, r in ((zb + 1.2, 3.4), (zb + 6.0, 2.6), (zk - 1.2, 2.2), (zk - 0.4, 2.2)):
-        a_ = np.linspace(0, 2 * np.pi, 40, endpoint=False); sec.append(np.c_[xs + r * np.cos(a_), r * 0.8 * np.sin(a_), np.full(40, z)])
-    post = G.loft(sec)
+    stand, stand_info = make_stand(xs, zb, zk)
     dpin = d_shape(R_PIN, FLAT + 0.0, DEPTH + 0.4, [xs, 0, zk - 0.6])
-    stand = G.union([base, bev, post, dpin])
-    txt = text_solid(['N8421B', 'LAKE LA-250 RENEGADE  ·  1:72'], [4.0, 2.2], 54, 0.4, [xs, -9.5, zb + 2.2])
-    txt.apply_translation([0, 0, 0])
-    stand = G.diff(stand, [txt])
+    stand = G.union([stand, dpin])
 
     parts = {'01_Fuselage': fus, '02_Wing_Left': wings['wing_L'], '03_Wing_Right': wings['wing_R'],
              '04_Propeller': prop, '05_Stand': stand}
     spare = prop.copy(); spare.apply_translation([0, 0, -45.0]); parts['06_Propeller_SPARE'] = spare
     info = {'com_mm': com.round(2).tolist(), 'socket_x_mm': xs, 'keel_z_at_socket_mm': round(zk, 2),
             'vent_mm': dict(x=[D.VENT['x0'] * S, D.VENT['x1'] * S], z=[D.VENT['z0'] * S, D.VENT['z1'] * S],
-                            floor_y=[[v * S for v in vent_floor[1]], [v * S for v in vent_floor[-1]]])}
+                            floor_y=[[v * S for v in vent_floor[1]], [v * S for v in vent_floor[-1]]]),
+            'stand_mm': stand_info,
+            'roof_intake_mm': dict(x0=G.ROOF['x0'] * S, depth=G.ROOF['intake_d'] * S, r=G.ROOF['intake_r'] * S, zc=G.ROOF['zc_v'][0] * S),
+            'bow_strip_mm': {k: ([v * S for v in G.BOW_STRIP[k]] if isinstance(G.BOW_STRIP[k], list) else G.BOW_STRIP[k] * S)
+                             for k in G.BOW_STRIP}}
     for k, m in parts.items():
         m.export(os.path.join(out, 'N8421B_V2_%s.stl' % k))
         info[k] = dict(watertight=bool(m.is_watertight), bodies=len(m.split(only_watertight=False)),
