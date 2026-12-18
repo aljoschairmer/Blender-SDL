@@ -58,6 +58,8 @@ Notes:
 | Cabin roof top | z ≈ 1.48 at x 2.4–2.9 | silhouette |
 | Hatch (windshield + door) | x 1.56 → 2.26, sill z 0.78 | landmarks |
 | Side window | x 2.38 → 3.09, z 0.93 → 1.31 | landmarks |
+| Aft cabin window (small) | x 3.175 → 3.35, z 0.97 → 1.27 | N8421B photo, left side; right side **NOT VERIFIED** (assumed symmetric) |
+| Cargo door (right side only) | x 2.375 → 3.18, z 0.775 → 1.31 | type photos; **NOT VERIFIED** for N8421B |
 | Propeller plane (hub) | x 4.79, thrust line z ≈ 2.32, level within 1° | hub, spinner_tip |
 | Spinner tip | x 5.28 | landmark |
 | Nacelle | front x 3.12; z 2.08 → 2.70 (0.62 tall) | landmarks |
@@ -85,7 +87,18 @@ From the all-aero silhouette three-view: low resolution, proportions only, scale
 | Stabilizer | span ≈ 3.1–3.15; chord ≈ 1.1; rectangular in plan | three-view |
 | Wheel track | 3.40 (11 ft 2 in) | SPA 1997 |
 
-## 5. Open points / conflicts
+## 5. Model decisions (not measured)
+| Item | Value | Note |
+|---|---|---|
+| Control surfaces | flap 0.70 → 3.90, aileron 3.90 → 5.62 (y from the centreline), hinge at 75 % chord; elevator hinge 65 %; port trim tab y 0.25 → 0.75 | typical for the type, **NOT VERIFIED** |
+| Panel lines | engraved 0.25 mm wide × 0.15 mm deep on the model | printable minimum |
+| Afterbody deadrise | 24° | **NOT VERIFIED** |
+| Wing incidence | 3° | **NOT VERIFIED** |
+| Pose | gear retracted, canopy closed, hull bottom closed, model on a stand | agreed with the user |
+| Hollowing | hull cavities x 0.75 → 3.25 and 4.70 → 6.70, wall 1.6 mm (model), 4 drains Ø 2.0 mm in the keel | resin saving; all other parts solid |
+| Livery | V1 N8421B scheme carried over: hull by a cubic least-squares map through 34 landmarks (keeps the cheatlines straight; up to ≈ 2 mm local misfit at the step), fin by thin-plate spline; "Lake 250" redrawn in a bold italic serif as on the N8421B photo | `build/livery.py` |
+
+## 6. Open points / conflicts
 - **Height 10 ft (3.048 m)** in AOPA/SPA is ground → fin top with the gear down. N8407W on the ground gives ≈ 3.02 m, consistent. In flight pose the model uses keel → fin top ≈ 3.2 m, from three consistent photos. The three-view suggests 3.35–3.44, but it is not an LA-250-specific drawing: **NOT VERIFIED**.
 - Overall length: AOPA 8.585 m is used. Jane's 8.636 m would scale everything by +0.6 % (0.3 mm on the model).
 - N8421B-specific details (antennas, lights) follow the N8421B photo where visible; otherwise they follow the type.

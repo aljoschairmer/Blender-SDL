@@ -47,12 +47,12 @@ def loft(sections, cap0=True, cap1=True):
     if m.volume < 0: m.invert()
     return m
 
-def naca4(code, n=40, closed_te=True):
+def naca4(code, n=40, closed_te=True, te=0.0):
     """upper surface TE->LE then lower LE->TE; unit chord; returns (2n-1,2) x,z."""
     m, p, t = int(code[0]) / 100, int(code[1]) / 10, int(code[2:]) / 100
     b = np.linspace(0, np.pi, n); x = (1 - np.cos(b)) / 2
     a4 = -0.1036 if closed_te else -0.1015
-    yt = 5 * t * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 + a4 * x**4)
+    yt = 5 * t * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 + a4 * x**4) + te / 2 * x
     if m == 0: yc = np.zeros_like(x); dy = np.zeros_like(x)
     else:
         yc = np.where(x < p, m / p**2 * (2 * p * x - x**2), m / (1 - p)**2 * ((1 - 2 * p) + 2 * p * x - x**2))
@@ -62,6 +62,8 @@ def naca4(code, n=40, closed_te=True):
     xl, zl = x + yt * np.sin(th), yc - yt * np.cos(th)
     up = np.c_[xu, zu][::-1]; lo = np.c_[xl, zl][1:]
     return np.vstack([up, lo[:-1]])  # drop duplicate TE point -> closed loop
+
+TE_MIN = 0.30e-3 * 72     # printable trailing edge: 0.30 mm at 1:72
 
 # ---------------------------------------------------------------- hull data
 def load_profile():
@@ -148,7 +150,7 @@ def wing_panel(y0, y1, side=1, n=14, tip_cap=True):
     secs = []
     for y in np.linspace(y0, y1, n):
         le, ch, zle, t = wing_station(abs(y))
-        af = naca4('44%02d' % round(t), 48)
+        af = naca4('44%02d' % round(t), 48, te=TE_MIN / ch)
         xr = af[:, 0] * ch; zr = af[:, 1] * ch
         a = WING['incidence']; x = le + xr * np.cos(a) + zr * np.sin(a); z = zle - xr * np.sin(a) + zr * np.cos(a)
         secs.append(np.c_[x, np.full(len(x), side * y), z])
@@ -163,7 +165,7 @@ def wing_panel(y0, y1, side=1, n=14, tip_cap=True):
 def wing_float(side=1):
     y = 3.62; le, ch, zle, t = wing_station(y)
     x0, L, H, Wd = le - 0.02, 0.88, 0.86, 0.30
-    zt = zle - 0.06 - 0.02   # top buried in the wing lower surface
+    zt = zle + 0.03          # top buried inside the wing
     secs = []
     for s in np.linspace(0, 1, 16):
         # side outline: rounded nose low, flat top, bottom rising aft
@@ -210,7 +212,7 @@ def nacelle():
 def spinner():
     secs = []
     for s in np.linspace(0, 1, 14):
-        x = 4.72 + s * (SPIN_TIP - 4.72); r = 0.20 * np.sqrt(max(1e-4, 1 - s ** 1.6)) if s < 1 else 0.004
+        x = 4.770 + s * (SPIN_TIP - 4.770); r = 0.20 * np.sqrt(max(1e-4, 1 - s ** 1.6)) if s < 1 else 0.004
         th = np.linspace(0, 2 * np.pi, 28, endpoint=False)
         secs.append(np.c_[np.full(28, x), r * np.cos(th), THRUST_Z + r * np.sin(th)])
     return loft(secs)
@@ -222,8 +224,8 @@ def propeller():
     for k in range(3):
         ang = np.radians(90 + 120 * k); secs = []
         for r in np.linspace(0.12, R - 0.08, 10):
-            ch = 0.10 + 0.08 * np.sin(np.pi * min(1, (r - 0.12) / 0.6)) * (1 - 0.3 * (r / R))
-            twist = np.radians(45 - 30 * (r - 0.12) / (R - 0.2)); th = max(0.012, 0.05 * (1 - r / R))
+            ch = 0.13 + 0.07 * np.sin(np.pi * min(1, (r - 0.12) / 0.6)) * (1 - 0.3 * (r / R))
+            twist = np.radians(45 - 30 * (r - 0.12) / (R - 0.2)); th = max(0.052, 0.075 * (1 - r / R))   # >= 0.72 mm at 1:72 (overscale for strength)
             af = np.array([[0.5 * np.cos(a) * ch, 0.5 * th * np.sin(a)] for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)])
             # af: (chordwise, thickness); rotate by pitch angle in the (tangential, axial) plane
             tang = af[:, 0] * np.cos(twist) - af[:, 1] * np.sin(twist); axial = af[:, 0] * np.sin(twist) + af[:, 1] * np.cos(twist)
@@ -248,7 +250,7 @@ def fin():
     secs = []
     for z in np.r_[np.linspace(0.90, 2.25, 10), 2.27, 2.29, 2.40, 2.52, 2.55, np.linspace(2.7, 3.19, 5)]:
         le, te = fin_le(z), fin_te(z); ch = te - le
-        af = naca4('0012', 30) if z > 1.0 else naca4('0015', 30)
+        af = naca4('0012' if z > 1.0 else '0015', 30, te=TE_MIN / ch)
         secs.append(np.c_[le + af[:, 0] * ch, af[:, 1] * ch, np.full(len(af), z)])
     # flat top: tiny inset cap section
     s = secs[-1].copy(); c = s.mean(0); s = c + (s - c) * [0.97, 0.3, 1]; s[:, 2] = 3.195; secs.append(s)
@@ -258,19 +260,17 @@ STAB = dict(le=7.48, chord=1.10, z=2.45, half_span=1.565)
 def stab():
     secs = []
     for y in np.r_[-STAB['half_span'] - 0.03, np.linspace(-STAB['half_span'], STAB['half_span'], 9), STAB['half_span'] + 0.03]:
-        af = naca4('0012', 30); sc = 1.0 if abs(y) <= STAB['half_span'] else 0.35
+        af = naca4('0012', 30, te=TE_MIN / STAB['chord']); sc = 1.0 if abs(y) <= STAB['half_span'] else 0.35
         x = STAB['le'] + af[:, 0] * STAB['chord']; z = STAB['z'] + af[:, 1] * STAB['chord'] * sc
         secs.append(np.c_[x, np.full(len(x), y), z])
     return loft(secs[::-1])
 
 # ---------------------------------------------------------------- retracted main gear (tyre half exposed)
 def main_wheel(side=1):
-    th = np.linspace(0, 2 * np.pi, 28, endpoint=False); r = 0.22; w = 0.15
-    y0 = side * (float(half_beam(4.02)) - 0.07); secs = []
-    for dy, rr in [(-w / 2, r * 0.85), (-w / 2 + 0.02, r), (w / 2 - 0.02, r), (w / 2, r * 0.85)]:
-        secs.append(np.c_[4.02 + rr * np.cos(th), np.full(28, y0 + side * dy), 0.36 + rr * np.sin(th)])
-    if side < 0: secs = secs[::-1]
-    return loft(secs)
+    """retracted main wheel, partly exposed at the hull side (N1402C in flight). 6.00-6 tyre, 0.44 m."""
+    w = trimesh.creation.cylinder(radius=0.22, height=0.15, sections=40)
+    w.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+    w.apply_translation([4.02, side * (float(half_beam(4.02)) - 0.07), 0.36]); return w
 
 def assemble():
     parts = dict(hull=hull(), fin=fin(), stab=stab(), pylon=pylon(), nacelle=nacelle(), spinner=spinner(),
@@ -286,3 +286,32 @@ if __name__ == '__main__':
     for k, m in assemble().items():
         print('%-12s wt=%s vol=%.4f m3 tris=%d' % (k, m.is_watertight, m.volume, len(m.faces)))
         m.export(os.path.join(out, k + '.ply'))
+
+# ---------------------------------------------------------------- hollowing (print)
+def hull_cavity(x0, x1, wall, step=0.05, n=64, z_max=None):
+    """closed inner volume of the hull between x0 and x1, offset `wall` (m) inside the skin.
+    Ends are rounded off over ~2 walls so the cavity is not knife-edged."""
+    from shapely.geometry import Polygon
+    from shapely.geometry.polygon import orient
+    xs = np.arange(x0, x1 + 1e-9, step); secs = []
+    for x in xs:
+        aft = x > X_STEP
+        loop = section(x, aft=aft)[:, 1:]
+        e = min(x - x0, x1 - x); shrink = wall + max(0.0, 2 * wall - e) * 0.6
+        def big(g):
+            return max(getattr(g, 'geoms', [g]), key=lambda q: q.area)
+        poly = big(Polygon(loop).buffer(0)).buffer(-shrink, join_style=1)
+        if z_max is not None:
+            from shapely.geometry import box as sbox
+            poly = poly.intersection(sbox(-5, -5, 5, z_max))
+        if poly.is_empty or big(poly).area < 1e-4:
+            from shapely.geometry import Point
+            poly = Point(Polygon(loop).buffer(-wall).centroid if not Polygon(loop).buffer(-wall).is_empty else Polygon(loop).centroid).buffer(0.01)
+        poly = orient(big(poly), 1.0)
+        c = np.array(poly.exterior.coords)[:-1]
+        i0 = np.argmin(c[:, 1] + 0.01 * np.abs(c[:, 0])); c = np.roll(c, -i0, axis=0)
+        seg = np.linalg.norm(np.diff(np.r_[c, c[:1]], axis=0), axis=1); s = np.r_[0, np.cumsum(seg)]
+        t = np.linspace(0, s[-1], n, endpoint=False); cc = np.r_[c, c[:1]]
+        r = np.c_[np.interp(t, s, cc[:, 0]), np.interp(t, s, cc[:, 1])]
+        secs.append(np.c_[np.full(n, x), r])
+    return loft(secs)
