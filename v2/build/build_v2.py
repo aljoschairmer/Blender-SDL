@@ -61,7 +61,7 @@ def text_polys(lines, heights, widths):
     return unary_union(out)
 
 def make_stand(xs, zb, zk):
-    """oval frame base + swept blade post (foot aft, top at the socket). Frame x along the model, mm."""
+    """solid oval base + swept blade post (foot aft, top at the socket). Frame x along the model, mm."""
     from shapely.geometry import Point, box as sbox
     from shapely import affinity
     from shapely.ops import unary_union
@@ -69,12 +69,7 @@ def make_stand(xs, zb, zk):
     ell = lambda cx, A, B: affinity.scale(Point(cx, 0).buffer(1.0, 128), A, B)
     outer = ell(xs, a, b)
     xf = xs + T['foot_dx']; x_cap = xs - a + T['cap']
-    inner = ell(xs, a - T['rim'], b - T['rim'])
-    solid_in = unary_union([sbox(xs - a - 1, -T['spine'], xs + a + 1, T['spine']),           # centre spine
-                            sbox(xs - a - 1, -b - 1, x_cap, b + 1),                          # front cap / name plate
-                            ell(xf, 9.5, 6.0)])                                              # post foot pad
-    holes = inner.difference(solid_in).buffer(-1.2).buffer(1.2)                              # 1.2 mm fillets
-    plate = outer.difference(holes)
+    plate = outer                                                                            # solid oval plate, no openings (owner's request)
     def ext(g, h, z0):
         from shapely.geometry.polygon import orient                                    # outer CCW, holes CW (Positive rule)
         polys = [orient(p, 1.0) for p in (g.geoms if hasattr(g, 'geoms') else [g])]
@@ -158,8 +153,8 @@ def build(out):
         drains.append(cyl(1.0, 6.0, [x_, 0, float(l[0, 2]) + 1.0], 'z'))
     fus = G.diff(fus, slots + [hole, socket] + cav + drains)
 
-    # ---- stand (after the V1 stand, improved): open oval frame with a centre spine, swept blade post with a
-    # filleted foot, raised name plate in the front cap (reads from the front), chamfered top edges
+    # ---- stand (after the V1 stand, improved): solid oval plate, swept blade post with a filleted foot,
+    # raised name plate at the front (reads from the front), chamfered top edge
     zb = zk - 28.0
     stand, stand_info = make_stand(xs, zb, zk)
     dpin = d_shape(R_PIN, FLAT + 0.0, DEPTH + 0.4, [xs, 0, zk - 0.6])

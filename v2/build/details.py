@@ -67,18 +67,20 @@ def SIDEWIN(inset=0.0):
     p[:, 1] -= np.where(p[:, 1] > zm, (p[:, 0] - 2.38) / 0.70 * 0.020, 0.0)
     return p
 
-# small aft cabin window, ahead of the wing root: D-shaped (straight vertical front edge, parallel to the aft edge of
-# the side window; large arc on the aft side, widest low-aft). Outline traced on the N8421B photo (sub-pixel threshold
-# contour), ray-cast onto the V2 hull mesh, smoothed, front edge set vertical; x 3.213-3.399, z 1.019-1.236.
-# Right side assumed symmetric (NOT VERIFIED).
-AFTWIN_PTS = [
-    (3.263, 1.236), (3.242, 1.231), (3.226, 1.219), (3.217, 1.204), (3.215, 1.186), (3.214, 1.168),
-    (3.215, 1.150), (3.214, 1.132), (3.213, 1.114), (3.213, 1.096), (3.214, 1.078), (3.216, 1.060),
-    (3.224, 1.043), (3.238, 1.029), (3.253, 1.021), (3.271, 1.019), (3.286, 1.026), (3.301, 1.035),
-    (3.316, 1.044), (3.332, 1.052), (3.348, 1.060), (3.363, 1.070), (3.375, 1.083), (3.386, 1.098),
-    (3.389, 1.116), (3.393, 1.134), (3.396, 1.152), (3.399, 1.170), (3.399, 1.188), (3.393, 1.205),
-    (3.382, 1.219), (3.366, 1.226), (3.348, 1.230), (3.330, 1.231), (3.308, 1.235), (3.285, 1.235),
-]
+# small aft cabin window, ahead of the wing root, D-shaped: long straight front edge, vertical and so parallel to the
+# aft edge of the side window (both x = const); top edge with the side window's top slope (-0.020 per 0.70 m);
+# rounded corners (0.034 m), vertical aft edge, straight bottom edge rising aft from the low front corner. Size and place from the
+# N8421B photo (outline back-projected onto the hull, then compared with a render through the same camera: front
+# edge x 3.229, 0.149 m behind the side window); x 3.229-3.412, z 1.019-1.238; no bevel at the top aft corner (photo). Right side assumed symmetric
+# (NOT VERIFIED).
+def _aftwin_pts():
+    from shapely.geometry import Polygon
+    k = -0.020 / 0.70                                            # side-window top slope
+    xf, xr, zt = 3.229, 3.412, 1.238
+    core = Polygon([(xf, 1.019), (xf, zt), (xr, zt + k * (xr - xf)), (xr, 1.108), (3.282, 1.019)])
+    g = core.buffer(-0.034, join_style=1).buffer(0.034, join_style=1)            # 0.034 m corner radius
+    return [tuple(np.round(q, 4)) for q in np.array(g.exterior.coords)[:-1]]
+AFTWIN_PTS = _aftwin_pts()
 
 def AFTWIN(inset=0.0):
     p = np.array(AFTWIN_PTS + AFTWIN_PTS[:1])

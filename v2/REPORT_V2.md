@@ -31,7 +31,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 8. **Print engineering** (`build/build_v2.py`):
    - wing tongues and slots, propeller pin, D-shaped stand pin at the centre of mass;
    - hollow hull (1.6 mm wall) with 4 drain holes;
-   - stand after the V1 design: open oval frame with a centre spine, swept blade post, raised name plate (N8421B / LAKE LA-250);
+   - stand after the V1 design: solid oval plate, swept blade post, raised name plate (N8421B / LAKE LA-250);
    - spare propeller.
 
 ## 3. V1 → V2
@@ -86,7 +86,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 - **Black bow strip:** matte black non-skid walkway on the bow deck from the windshield to the stem, with a black cap over the stem face. Seen on N1404Y; the owner confirms it for N8421B (the original photo does not show it clearly). Widths **NOT VERIFIED**. One black sticker per side, meeting on the centreline.
 - **Clearances.** The livery stays 0.17 mm clear of the hatch outline (the stripes run below the hatch, as on the photo) and of the starboard cargo door.
 - **Flattening.** The stickers are unrolled from the groove-free print surface (LSCM + ARAP), because the film bridges the 0.25 mm panel lines.
-- **Windows.** Glass fills the photo outlines; no engraved line and no raised frame around any glass; the small aft window is the D shape traced on the photo. Each glazed area is cut from the 3D surface. The windshield wraps over the roof to the centreline (3.4 % stretch, p95).
+- **Windows.** Glass fills the photo outlines; no engraved line and no raised frame around any glass; the small aft window has a long vertical front edge parallel to the side window, as on the photo. Each glazed area is cut from the 3D surface. The windshield wraps over the roof to the centreline (3.4 % stretch, p95).
 - **Fit check.** The stickers, as cut, mapped back onto the model and compared with the livery: **IoU 99.1 %, mean edge offset 3.3 µm**. Stretch (p95) is ≤ 0.9 % on the cheatlines and 5.4 % on the nacelle; apply the nacelle sticker with gentle heat.
 - **Sticker list** (L = left, R = right): cheatline front + RENEGADE, cheatline rear (with the fin band), fin band end under the tailplane, registration N8421B, nacelle "Lake 250", float stripe, black bow strip (deck walkway and stem cap), windshield, side window, aft window.
 
