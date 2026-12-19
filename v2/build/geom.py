@@ -130,7 +130,7 @@ NB, NL, NS, NC = 10, 3, 8, 18      # points: vee bottom, chine lip, side, crown
 # through the solved camera shows the deck line at full height to the tip (z 0.67 at x 0, as top_c); below, the chin
 # under the cap rounds back into the forefoot (owner's LA-250 photos), while staying within the N8421B outline
 # (front at x -0.02..0.01 down to z 0.38, camera error about 0.01). Radii NOT VERIFIED.
-NOSE_R, NOSE_RY, NOSE_RT, NOSE_ZC, NOSE_BL = 0.06, 0.06, 0.02, 0.55, 0.06
+NOSE_R, NOSE_RY, NOSE_RT, NOSE_ZC, NOSE_BL = 0.15, 0.06, 0.02, 0.55, 0.06
 NOSE_L = max(NOSE_R, NOSE_RY, NOSE_RT)
 def _nose_g(x, r): return np.sqrt(np.clip(1 - (1 - np.minimum(x / r, 1.0)) ** 2, 0.0, 1.0))
 
@@ -367,19 +367,18 @@ def stab():
 # 0.04 + 0.16 (1 - (1 - x / 1.5)^2.2), i.e. 0.04 at the tip, 0.07 at x 0.15, 0.12 at 0.4, 0.20 at the windshield
 # (concave, sampled as straight segments so sticker and render are cut on the same planes).
 # Nose cap: enlarged to the owner's photos of LA-250s in the same style (front three-quarter and side) at the
-# owner's request: a black dome over the whole nose front, wider than the strip where the two meet on top. In side
-# view its rear seam is an arc (seam polyline cap_sx / cap_sz): ~0.03 m behind the tip on the deck, furthest aft
-# (0.035) at mid-height, curving forward under the navy chevron tip (x 0.045, z 0.638; on the photos the tip ends
-# just behind the seam, ~30 % down the cap) to its lowest point on the centreline at z 0.41, above the white chin
-# and forefoot. In front view the lower edge therefore comes out rounded. The N8421B photo does not show the cap
-# (the nose front faces away from its camera). Proportions read on the sister photos: NOT VERIFIED beyond +-0.02 m.
+# owner's request: a black dome over most of the nose front (down to z 0.43, ~70 % of the nose height, leaving a
+# small white chin), wider than the strip where the two meet on top. In side view its rear seam (polyline cap_sx /
+# cap_sz) lies ~0.03 m behind the tip on the deck, furthest aft (0.035) at mid-height, just ahead of the navy chevron
+# tip (x 0.045, z 0.638), and curves forward towards the bottom edge (plane z > cap_z0 - cap_k x). The N8421B photo
+# does not show the cap (the nose front faces away from its camera). Proportions NOT VERIFIED beyond +-0.02 m.
 # The deck strip's lower edge matches the N8421B photo within 0.02 m (x 0.1-0.4).
 # Behind the cap the deck strip's lower edge is the plane z = deck_z0 + deck_k (x - cap_x) (the rounded nose top
 # would otherwise give a ragged edge there); further aft the side planes govern.
 # All edges are plane cuts (bow_strip_planes) so print sticker and render follow the same exact outline.
 BOW_STRIP = dict(x=[0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.55, 0.7, 0.9, 1.1, 1.3, 1.5],
                  hw=[0.04, 0.0515, 0.0625, 0.0731, 0.0832, 0.1021, 0.1191, 0.1414, 0.1599, 0.1787, 0.1913, 0.1981, 0.2], x_end=1.50, cap_x=0.024, deck_z0=0.66, deck_k=0.2,
-                 cap_sz=[0.54, 0.555, 0.565, 0.58, 0.60, 0.64, 0.70, 0.80], cap_sx=[0.0, 0.022, 0.03, 0.034, 0.035, 0.03, 0.024, 0.024], cap_z0=0.562, cap_k=0.3)
+                 cap_sz=[0.43, 0.44, 0.46, 0.50, 0.56, 0.60, 0.64, 0.70, 0.80], cap_sx=[0.038, 0.044, 0.042, 0.036, 0.035, 0.035, 0.03, 0.024, 0.024], cap_z0=0.43, cap_k=0.0)
 
 def _cap_seam(z, s=1.0):
     B = BOW_STRIP; return np.interp(z, np.array(B['cap_sz']) * s, np.array(B['cap_sx']) * s)
