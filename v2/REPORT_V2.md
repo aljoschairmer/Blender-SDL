@@ -59,7 +59,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 |---|---|---|---|
 | 01 Fuselage (hull, fin, tailplane, pylon, nacelle) | 119.23 × 44.31 × 44.48 | 15.05 cm³ | median 1.87 mm; < 0.6 mm on 2.6 % (trailing edges, chine lips, intake lip) |
 | 02 / 03 Wing + float | 22.02 × 74.66 × 14.03 | 3.05 cm³ each | median 2.4 mm; < 0.6 mm on 4.6 % (trailing edge) |
-| 04 Propeller (+ 06 spare) | 5.92 × 23.54 × 20.41 | 0.06 cm³ each | blades ≈ 0.72 mm minimum by design (overscale for strength) |
+| 04 Propeller (+ 06 spare) | 9.88 × 23.46 × 20.58 | 0.11 cm³ each | blades ≈ 0.72 mm minimum by design (overscale for strength) |
 | 05 Stand | 66.0 × 40.0 × 32.8 | 5.58 cm³ | median 2.2 mm (solid plate) |
 | **Total** | assembled 160.9 × 119.2 × 73.6 mm | **26.9 cm³** | |
 
@@ -89,7 +89,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 - **Clearances.** The livery stays 0.17 mm clear of the hatch outline (the stripes run below the hatch, as on the photo). The cargo door is painted over like the rest of the side.
 - **Flattening.** The stickers are unrolled from the groove-free print surface (LSCM + ARAP), because the film bridges the 0.25 mm panel lines.
 - **Windows.** Glass fills the photo outlines; no engraved line and no raised frame around any glass; the small aft window has a long vertical front edge parallel to the side window, as on the photo. Each glazed area is cut from the 3D surface. The windshield wraps over the roof to the centreline (3.4 % stretch, p95).
-- **Fit check.** The stickers, as cut, mapped back onto the model and compared with the livery: **IoU 99.13 % (left) / 99.13 % (right), mean edge offset 3.2 µm**. Stretch (p95) is ≤ 0.7 % on the cheatlines, ≤ 3.4 % on the windshield, ≤ 0.5 % on the bow strip and 5.4 % on the nacelle; apply the nacelle sticker with gentle heat, and the bow strip too where it wraps the domed nose tip (up to ~20 % locally).
+- **Fit check.** The stickers, as cut, mapped back onto the model and compared with the livery: **IoU 99.13 % (left) / 99.12 % (right), mean edge offset 3.2 µm**. Stretch (p95) is ≤ 0.7 % on the cheatlines, ≤ 3.4 % on the windshield, ≤ 0.5 % on the bow strip and 5.4 % on the nacelle; apply the nacelle sticker with gentle heat, and the bow strip too where it wraps the domed nose tip (up to ~20 % locally).
 - **Sticker list** (L = left, R = right): cheatline front + RENEGADE, cheatline rear (to the registration), fin stripe lower (registration to tailplane) and upper (above the tailplane), registration N8421B (one sticker per side, letters cut individually on one carrier), nacelle "Lake 250", float stripe, black bow strip (deck walkway and stem cap), windshield, side window, aft window.
 
 ## 6. Assembly
