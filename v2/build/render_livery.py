@@ -111,7 +111,9 @@ def classify(o, part):
         elif part == 'wing':
             if abs(n.y) > 0.2 and z < 16.5 and abs(abs(y) - 3.62 * S) < 4.0: mat = 'float' + side
         elif part == 'prop':
-            r = math.hypot(y, z - 2.32 * S); mat = 'white' if r < 0.15 * S else 'prop'
+            r = math.hypot(y, z - 2.32 * S); sp = (x / S - 4.765) / 0.495       # spinner: keep in step with geom.SPIN_*
+            rs = 0.17 * max(0.0, 1 - min(max(sp, 0.0), 1.0) ** 1.4) ** 0.65
+            mat = 'white' if (sp < 0 and r < 0.17 * S) or (0 <= sp <= 1.01 and r < (rs + 0.006) * S) else 'prop'
         elif part == 'stand':                                    # navy stand, gold raised name plate letters
             mat = 'gold' if STD and x < STD['x_cap'] and z > STD['z_plate_top'] + 0.02 else 'stand'
         if DEC and mat not in ('tyre', 'prop', 'stand', 'gold'): mat = 'white'

@@ -257,8 +257,8 @@ def pylon():
     return loft(secs)
 
 # ---------------------------------------------------------------- nacelle + spinner
-# N8421B (photo, ~1990s): the nacelle stays box-like to a blunt aft face with a small spinner; N1402C (2015)
-# tapers into a large pointed spinner. Front and mid sections: N1402C silhouette; aft end: N8421B ratios
+# N8421B (photo, ~1990s): the nacelle stays box-like to a blunt aft face with a pointed spinner; N1402C (2015)
+# tapers into its spinner. Front and mid sections: N1402C silhouette; aft end: N8421B ratios
 # (aft face ~0.72 of the max. height, NOT VERIFIED beyond that one oblique photo).
 NAC_TOP = pchip([[3.10, 2.45], [3.15, 2.585], [3.25, 2.664], [3.35, 2.697], [3.45, 2.716], [3.6, 2.72], [3.95, 2.719],
                  [4.05, 2.711], [4.15, 2.697], [4.35, 2.682], [4.55, 2.668], [4.65, 2.655], [4.755, 2.62]])
@@ -267,7 +267,10 @@ NAC_BOT = pchip([[3.10, 2.38], [3.15, 2.30], [3.25, 2.17], [3.35, 2.12], [3.45, 
 NAC_W = pchip([[3.10, 0.10], [3.15, 0.60], [3.25, 0.85], [3.35, 0.95], [3.45, 1.00], [4.30, 1.00], [4.50, 0.96],
                [4.65, 0.88], [4.755, 0.74]])
 THRUST_Z, HUB_X = 2.32, 4.79
-SPIN_BASE, SPIN_LEN, SPIN_R = 4.765, 0.21, 0.115    # small pointed spinner, N8421B photo (~0.2 m long, ~0.2 m dia.)
+# Spinner fitted to the N8421B photo through its solved camera (tip x 5.25-5.26, base r 0.16-0.18, upper outline
+# within 3 px); N8418B (LA-250) shows the same size (dia ~0.32 m), N1402C's tip is at x 5.28. The first V2 value
+# (0.21 m long, r 0.115) was read without the camera and was too small (owner).
+SPIN_BASE, SPIN_LEN, SPIN_R = 4.765, 0.495, 0.17
 SPIN_TIP = SPIN_BASE + SPIN_LEN
 
 def nacelle():
@@ -292,25 +295,31 @@ def spinner():
         secs.append(np.c_[np.full(28, x), r * np.cos(th), THRUST_Z + r * np.sin(th)])
     return loft(secs)
 
+def blade_chord(r, R=0.965):
+    """Paddle blade as on the N8421B photo (black, N8418B alike): narrow root (~0.08 m), widening to ~0.21 m at
+    ~70 % radius, then a round tip; no bent Q-tip visible on N8421B. Chord read on the photo, NOT VERIFIED (+-0.03 m)."""
+    rt = 0.80
+    base = 0.08 + 0.13 * np.sin(0.5 * np.pi * np.clip((r - 0.10) / (0.68 - 0.10), 0, 1)) ** 1.3
+    if r > rt: base = 0.21 * np.sqrt(max(0.0, 1 - ((r - rt) / (R - rt)) ** 2))
+    return float(base)
+
 def propeller():
-    """3 blades, D 76 in (1.930 m), Hartzell Q-tip (outer ~0.09 m bent aft)."""
+    """3 blades, D 76 in (1.930 m), paddle blades with a round tip (N8421B photo)."""
     blades = []
     R = 0.965; xp = HUB_X + 0.045
+    rs = np.r_[np.linspace(0.06, 0.80, 12), 0.84, 0.88, 0.91, 0.935, 0.952, 0.961]
     for k in range(3):
         ang = np.radians(90 + 120 * k); secs = []
-        for r in np.linspace(0.06, R - 0.08, 11):           # root inside the small spinner
-            ch = 0.11 + 0.09 * np.sin(np.pi * min(1, (r - 0.06) / 0.66)) * (1 - 0.3 * (r / R))
-            twist = np.radians(45 - 30 * max(0.0, r - 0.12) / (R - 0.2)); th = max(0.052, 0.075 * (1 - r / R))   # >= 0.72 mm at 1:72 (overscale for strength)
+        for r in rs:                                        # root inside the spinner
+            ch = max(0.03, blade_chord(r, R))
+            twist = np.radians(45 - 30 * max(0.0, r - 0.12) / (R - 0.2))
+            th = min(max(0.052, 0.075 * (1 - r / R)), 0.9 * ch)  # >= 0.72 mm at 1:72 (overscale for strength), thins at the round tip
             af = np.array([[0.5 * np.cos(a) * ch, 0.5 * th * np.sin(a)] for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)])
             # af: (chordwise, thickness); rotate by pitch angle in the (tangential, axial) plane
             tang = af[:, 0] * np.cos(twist) - af[:, 1] * np.sin(twist); axial = af[:, 0] * np.sin(twist) + af[:, 1] * np.cos(twist)
             # Lycoming IO-540-C4B5 is standard rotation (no 'L'): clockwise seen from the accessory end, which faces
             # forward in this pusher, so counter-clockwise seen from behind. Blade pitch set for that sense.
             secs.append(np.c_[xp + axial, r * np.cos(ang) + tang * np.sin(ang), THRUST_Z + r * np.sin(ang) - tang * np.cos(ang)])
-        # Q-tip: two sections bending aft
-        last = secs[-1]; c = last.mean(0); rad = np.array([0, np.cos(ang), np.sin(ang)])
-        for (dr, dx, sc) in [(0.04, 0.015, 0.9), (0.065, 0.05, 0.75), (0.075, 0.09, 0.6)]:
-            secs.append(c + (last - c) * sc + rad * dr + [dx, 0, 0])
         blades.append(loft(secs))
     return union(blades)
 
