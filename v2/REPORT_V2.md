@@ -23,12 +23,12 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
    - a 3-blade 76 in propeller.
 6. **Details** (`build/details.py`):
    - engraved 0.25 mm wide × 0.15 mm deep: nose gear door, flaps, ailerons, elevator, rudder, trim tab (no engraving around the starboard cargo door: owner's request);
-   - raised: centre bar between the hatches, chine spray strip, keel strip;
+   - raised: centre bar between the hatches, chine spray strip (kept as a crisp edge on both sides right up to the black nose cap, as on the owner's LA-250 photos), keel strip;
    - all glazing (windshield/hatch, side and aft windows) is flush: no engraved line and no raised frame around the glass;
    - roof fairing as a round tube with a large open intake (thin lip, 3.5 mm deep), free nose and a full-width lower body dropping into the roof, top line sloping down to the pylon (matched to the N8421B photo within 1 px), pylon window (0.5 mm recess), rounded nacelle intakes and outlets, small N8421B spinner;
    - fin below the deck kept thin (6 % → 12 % thickness from z 0.9 to 1.65 m) so it stays inside the narrow aft hull; the rudder's lower end behind the hull keeps 12 % (printable);
    - fin and rudder outline with the triangular trailing-edge cut-out the elevator runs in (reaching the tailplane at x 8.03 m), rudder hinge line and its large rounded lower corner (N8421B, N8407W and N218L photos);
-   - boxy wing floats (flat top, rounded lower front, vertical rear edge), as on N8407W, N218L and N1402C, set back so the rear edge sits just behind the wing trailing edge (three-view plan, N1404Y photo).
+   - boxy wing floats (flat top, rounded lower front, vertical rear edge), as on N8407W, N218L and N1402C, positioned so the rear edge sits 0.02 m ahead of the wing trailing edge and nothing sticks out behind the wing (owner; N1404Y photo).
 7. **N8421B photo** (`build/photo_livery.py`): camera solved from 9 landmarks; every texel of the port side is ray-cast onto the V2 surface, tested for visibility and coloured from the photo. Stripe edges, lettering positions, side and aft windows, pylon window, roof fairing and the fin/rudder edges are read from that image.
 8. **Print engineering** (`build/build_v2.py`):
    - wing tongues and slots, propeller pin, D-shaped stand pin at the centre of mass;
@@ -89,7 +89,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 - **Clearances.** The livery stays 0.17 mm clear of the hatch outline (the stripes run below the hatch, as on the photo). The cargo door is painted over like the rest of the side.
 - **Flattening.** The stickers are unrolled from the groove-free print surface (LSCM + ARAP), because the film bridges the 0.25 mm panel lines.
 - **Windows.** Glass fills the photo outlines; no engraved line and no raised frame around any glass; the small aft window has a long vertical front edge parallel to the side window, as on the photo. Each glazed area is cut from the 3D surface. The windshield wraps over the roof to the centreline (3.4 % stretch, p95).
-- **Fit check.** The stickers, as cut, mapped back onto the model and compared with the livery: **IoU 99.13 % (left) / 99.12 % (right), mean edge offset 3.2 µm**. Stretch (p95) is ≤ 0.7 % on the cheatlines, ≤ 3.4 % on the windshield, ≤ 0.5 % on the bow strip and 5.4 % on the nacelle; apply the nacelle sticker with gentle heat, and the bow strip too where it wraps the domed nose tip (up to ~20 % locally).
+- **Fit check.** The stickers, as cut, mapped back onto the model and compared with the livery: **IoU 99.13 % (left) / 99.13 % (right), mean edge offset 3.2 µm**. Stretch (p95) is ≤ 0.7 % on the cheatlines, ≤ 3.4 % on the windshield, ≤ 0.5 % on the bow strip and 5.4 % on the nacelle; apply the nacelle sticker with gentle heat, and the bow strip too where it wraps the domed nose tip (up to ~20 % locally).
 - **Sticker list** (L = left, R = right): cheatline front + RENEGADE, cheatline rear (to the registration), fin stripe lower (registration to tailplane) and upper (above the tailplane), registration N8421B (one sticker per side, letters cut individually on one carrier), nacelle "Lake 250", float stripe, black bow strip (deck walkway and stem cap), windshield, side window, aft window.
 
 ## 6. Assembly

@@ -117,9 +117,13 @@ sheer = smooth(_sh[:, 0], _sh[:, 1], 2e-3)                               # C2 (a
 crown_n = pchip([[0.0, 2.2], [1.2, 2.3], [1.7, 3.8], [3.1, 3.8], [3.8, 2.6], [8.4, 2.4]])
 # chine spray strip: a clear riveted lip in the N8421B and N1404Y photos; 0.03 m = 0.42 mm at 1:72 (width NOT VERIFIED)
 def _ss(t): t = np.clip(t, 0, 1); return t ** 3 * (10 - 15 * t + 6 * t * t)       # C2 smooth step
-def lip(x):     # 0 at the stem -> 0.03 from x 0.6 to 3.6 -> 0.015 at the step -> 0 at the stern (C2, no waves)
+# At the bow the chine stays a crisp edge right up to the black nose cap (owner's LA-250 photos: the chine line and
+# its riveted strip run clearly into the cap on both sides): the lip rises to 0.012 within the first 0.07 m (inside
+# and just behind the cap), then to the full 0.03 by x 0.6. Without it the crease faded out towards the stem.
+def lip(x):     # 0 at the stem -> 0.012 at x 0.07 -> 0.03 from x 0.6 to 3.6 -> 0.015 at the step -> 0 at the stern (C2)
     x = np.asarray(x, float)
-    return 0.03 * _ss((x - 0.15) / 0.45) - 0.015 * _ss((x - 3.6) / 0.6) - 0.015 * _ss((x - 4.2) / 4.2)
+    return (0.012 * _ss((x - 0.01) / 0.06) + 0.018 * _ss((x - 0.15) / 0.45)
+            - 0.015 * _ss((x - 3.6) / 0.6) - 0.015 * _ss((x - 4.2) / 4.2))
 
 NB, NL, NS, NC = 10, 3, 8, 18      # points: vee bottom, chine lip, side, crown
 # Rounded nose: the bow ends in a rounded dome (the black nose cap) on the owner's LA-250 photos (front three-quarter
@@ -202,11 +206,12 @@ FLOAT = dict(y=3.62, L=0.88, H=0.76, W=0.30, a=0.30, b=0.55, drop=0.03, nose=0.1
 
 def float_box():
     le, ch, zle, t = wing_station(FLOAT['y'])
-    # Fore-aft position: the float's rear edge sits just behind the wing trailing edge (three-view plan: the float
-    # shows 0.04 m behind the TE; N1404Y rear-quarter photo: rear top corner right under the TE). V2 had the float
-    # start at the wing LE, 0.4 m too far forward (owner). The flat top is buried in the wing (lower surface
+    # Fore-aft position: the float's rear edge sits just ahead of the wing trailing edge (0.02 m), so nothing sticks
+    # out behind the wing (owner; N1404Y rear-quarter photo: rear top corner right under the TE; the three-view plan
+    # shows it ~0.04 m behind, which the owner found too far aft). V2 first had the float start at the wing LE,
+    # 0.4 m too far forward (owner). The flat top is buried in the wing (lower surface
     # ~ zle - 0.067 there, at the TE ~ zle - 0.06); the bottom stays where it was (zle + 0.03 - H).
-    x0 = le + ch + 0.03 - FLOAT['L']; zt = zle - 0.06
+    x0 = le + ch - 0.02 - FLOAT['L']; zt = zle - 0.06
     return x0, zt, zle + 0.03 - FLOAT['H']
 
 def float_bottom(x):

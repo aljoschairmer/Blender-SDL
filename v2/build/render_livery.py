@@ -126,9 +126,9 @@ for k, part in parts.items():
     bpy.ops.wm.stl_import(filepath=os.path.join(sdir, 'N8421B_V2_%s.stl' % k))
     o = bpy.context.selected_objects[0]; o.name = k; classify(o, part)
     bpy.context.view_layer.objects.active = o
-    # fuselage: 60 deg, because the chine crease fades out towards the stem (95 deg at x 0.6, 36 at 0.15, 20 at 0.02);
-    # with 35 deg it flickered between sharp and smooth around x 0.1-0.2 and rendered as a ragged band under the cap
-    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(60 if part == 'fus' else 35)); o.scale = (0.072,) * 3; o.select_set(False)
+    # fuselage: 45 deg, so the chine (crease >= 50 deg from x 0.05 back, with the bow lip) renders as one crisp edge
+    # up to the nose cap; with 35 deg the old fading crease flickered between sharp and smooth near the bow
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(45 if part == 'fus' else 35)); o.scale = (0.072,) * 3; o.select_set(False)
 
 if DEC:
     import numpy as np
