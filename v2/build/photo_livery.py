@@ -40,6 +40,33 @@ LNb = [(0.08, .638), (0.15, .606), (0.2, .594), (0.3, .556), (0.4, .526), (0.5, 
        (0.8, .405), (0.9, .377), (1.0, .355), (1.1, .335), (1.2, .315), (1.3, .303), (1.4, .296), (1.75, .295),
        (2.7, .315), (3.1, .325), (5.0, .365), (8.2, .42)]                                       # lower navy, bottom
 
+# --- clean bow chevrons -------------------------------------------------------------------------------------------
+# The photo shows nested, sharp chevrons whose edges curve gently into long points (tips: see TIP_X). The traced points scatter by ~0.01 m
+# near the tips, and the piecewise-cubic curve through them made the edges wobble and the blue tips blunt and uneven.
+# Ahead of x 2.6 every edge is therefore a smoothing spline of its own trace, pinned to its tip point (shared by the
+# two edges of a chevron), and blended back into the trace over x 2.0-2.6. Edges aft of 2.6 are unchanged.
+# Tip x re-measured directly in the photo (the thin points only register on the 0.01 m back-projection grid once
+# they are a few texels wide, so the trace put the three forward tips too far aft): the visible apex pixel of each
+# tip, ray-cast through the solved camera onto the V2 hull (1 px ~ 0.004 m there): navy outer 0.043, navy inner
+# 0.333, blue outer 0.444, blue inner 0.824 (trace 0.08 / 0.37 / 0.48 / 0.83). A render through the same camera
+# then puts all four tips on the photo's within 1-3 px.
+TIP_X = {('UNt', 'LNb'): 0.045, ('UNb', 'LNt'): 0.335, ('UBt', 'LBb'): 0.445, ('UBb', 'LBt'): 0.825}
+SMOOTH_LAM = 3e-3
+def _clean_bow():
+    from scipy.interpolate import make_smoothing_spline
+    g = globals(); xa, xb = 2.0, 2.6
+    for pair, xt in TIP_X.items():
+        for nm in pair:
+            (x0, z0), rest = g[nm][0], g[nm][1:]; assert rest[0][0] > xt
+            g[nm] = [(xt, z0)] + rest
+    def ss(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+    for nm in ('UNt', 'LNb', 'UNb', 'LNt', 'UBt', 'LBb', 'UBb', 'LBt'):
+        tr = g[nm]; p = np.array([q for q in tr if q[0] <= 3.4]); w = np.ones(len(p)); w[0] = 1e3
+        f = make_smoothing_spline(p[:, 0], p[:, 1], w=w, lam=SMOOTH_LAM)
+        xx = np.r_[p[0, 0], np.arange(np.floor(p[0, 0] / 0.02) * 0.02 + 0.02, xb, 0.02)]
+        zz = f(xx); zz[0] = p[0, 1]; wb = ss((xx - xa) / (xb - xa)); zz = (1 - wb) * zz + wb * curve(tr, xx)
+        g[nm] = [(float(x), float(z)) for x, z in zip(xx, zz)] + [q for q in tr if q[0] > xb]
+
 # --- rising part (kick under the wing -> fin top, rear corner) -------------------------------------------------
 def F1(z): return 8.015 + 0.73 * (z - 2.65)                         # navy, forward edge (fin: 7.29 @1.65 .. 8.38 @3.15)
 def F2(z): return F1(z) + np.maximum(0.055, 0.07 + 0.032 * (z - 1.75))   # navy, aft edge (half-max widths 0.07 @1.75, 0.11 @3.0)
@@ -84,16 +111,18 @@ def turn(edge, fn, z1, r):
 def ring_poly(*parts):
     return Polygon(np.vstack(parts)).buffer(0)
 
+_clean_bow()
+
 def hull_bands():
     """(navy, blue) on one hull side + fin, metres. Each colour is one closed outline: chevron tip at the bow,
     upper band turning up into the fin, lower band running aft until the hull bottom ends it."""
     Z1 = 3.4
     outer = turn(UNt, F1, Z1, 0.10)                                  # bow tip -> kick -> fin top (forward edge)
     inner = turn([p for p in UNb], F2, Z1, 0.05)[::-1]               # fin top (aft edge) -> kick -> inner tip
-    navy = ring_poly(outer, inner, path(LNt, 0.37, 8.2), path(LNb, 0.08, 8.2)[::-1])
+    navy = ring_poly(outer, inner, path(LNt, LNt[0][0], 8.2), path(LNb, LNb[0][0], 8.2)[::-1])
     outer = turn(UBt, B1, Z1, 0.10)
     inner = turn(UBb, B2, Z1, 0.06)[::-1]
-    blue = ring_poly(outer, inner, path(LBt, 0.83, 8.2), path(LBb, 0.48, 8.2)[::-1])
+    blue = ring_poly(outer, inner, path(LBt, LBt[0][0], 8.2), path(LBb, LBb[0][0], 8.2)[::-1])
     return navy, blue.difference(navy)
 
 def nacelle_bands():

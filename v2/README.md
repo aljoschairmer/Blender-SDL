@@ -16,4 +16,4 @@ Complete remodel from scratch, based on measured photos. It has the same goal as
 | `build/` | Scripts that generate everything: geometry, details, print parts, livery, stickers, renders, ZIP |
 | `PLAN_V2.md` | Original work plan |
 
-Assembled size: span 160.9 mm × length 119.2 mm × height on stand 73.6 mm. Side view matches a calibrated photo at 97.01 % IoU.
+Assembled size: span 160.9 mm × length 119.2 mm × height on stand 73.6 mm. Side view matches a calibrated photo at 97.03 % IoU.

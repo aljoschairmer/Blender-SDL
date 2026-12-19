@@ -108,12 +108,15 @@ def bow_strip(m):
     from shapely.ops import unary_union
     c, n = m.triangles_center, m.face_normals; vis = outer_faces(m); res = []
     B = G.BOW_STRIP; hw = np.interp(c[:, 0], np.array(B['x']) * S, np.array(B['hw']) * S)
-    near = vis & (c[:, 0] < (B['x_end'] + 0.05) * S) & (np.abs(c[:, 1]) < hw + 0.05 * S) & (c[:, 2] > (B['z_min'] - 0.05) * S)
+    near = vis & (c[:, 0] < (B['x_end'] + 0.05) * S) & (np.abs(c[:, 1]) < hw + 0.05 * S) & (c[:, 2] > (B['cap_z'][0] - 0.05) * S)
     for side, sg in (('L', -1), ('R', 1)):
         sub = m.submesh([np.nonzero(near)[0]], append=True)
-        for o, nr in G.bow_strip_planes(S) + [(np.zeros(3), np.array([0, sg, 0.0]))]:   # exact strip edges and centreline
-            sub = trimesh.intersections.slice_mesh_plane(sub, nr, o, cap=False)
-        sub.merge_vertices(digits_vertex=5); sub.update_faces(sub.nondegenerate_faces(height=1e-5))
+        sub = trimesh.intersections.slice_mesh_plane(sub, np.array([0, sg, 0.0]), np.zeros(3), cap=False)   # centreline
+        for o, nr in G.bow_strip_planes(S):              # exact outline: cut along each plane, keep both sides
+            parts = [trimesh.intersections.slice_mesh_plane(sub, k * nr, o, cap=False) for k in (1, -1)]
+            sub = trimesh.util.concatenate([q for q in parts if len(q.faces)])
+            sub.merge_vertices(digits_vertex=5)
+        sub.update_faces(sub.nondegenerate_faces(height=1e-5))
         sub = sub.submesh([np.nonzero(G.bow_strip_mask(sub.triangles_center, sub.face_normals, S))[0]], append=True)
         sub = max(sub.split(only_watertight=False), key=lambda q: q.area)
         Pk, Tl = sub.vertices, sub.faces

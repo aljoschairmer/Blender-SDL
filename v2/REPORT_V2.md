@@ -4,7 +4,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 
 ## 1. Summary
 - **What V2 is:** a complete remodel from scratch, based on measured photos rather than the original V1 mesh. The goal is the same as V1: a 1:72 resin model on a stand, white resin, with the livery as exact-fit stickers.
-- **Accuracy:** the side silhouette matches a calibrated in-flight photo (N1402C, same type) with **97.01 % IoU** (roof fairing left out: N1402C has none). Mean edge offset is 16 mm full size, **0.22 mm on the model** (median 7 mm, 90 % within 29 mm). The value was 97.91 % before the floats and the rudder were changed to follow the sister ships in the same scheme and the N8421B photo (N1402C differs there), and 97.12 % before the hull lines were smoothed (the photo profile is noisy at the 1 cm level). Overall dimensions equal the published values: length 8.585 m, span 11.582 m.
+- **Accuracy:** the side silhouette matches a calibrated in-flight photo (N1402C, same type) with **97.03 % IoU** (roof fairing left out: N1402C has none). Mean edge offset is 15 mm full size, **0.21 mm on the model** (median 7 mm, 90 % within 28 mm). The value was 97.91 % before the floats and the rudder were changed to follow the sister ships in the same scheme and the N8421B photo (N1402C differs there), and 97.12 % before the hull lines were smoothed (the photo profile is noisy at the 1 cm level). Overall dimensions equal the published values: length 8.585 m, span 11.582 m.
 - **N8421B photo match:** the camera of the only known N8421B photo was solved (mean error 5.7 px); livery, windows, roof fairing, pylon window and the fin/rudder outline were then measured on the V2 surface itself by back-projecting the photo (±0.01 m full size). Where the photo shows the aircraft, the model now matches it. Where it does not (floats, registration, lower rudder), the sister ship N8407W in the same paint scheme was used; hidden parts are listed in section 7.
 - **Pose** (agreed with the owner): gear retracted, model in flight on a stand, hull bottom closed, canopy closed.
 - **Send to the print shop:** `N8421B_Lake_Renegade_1-72_V2_PRINT_READY.zip`, with 6 STL files (1 of each), parts list, print spec DE/EN, assembly picture and checksums.
@@ -18,6 +18,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 4. **Plan and front view.** These come from the three-view and from published data: span, chord, dihedral, NACA 4418 → 4412 airfoil, float station. Where the drawing and the photos disagree, the photos win.
 5. **Geometry.** The geometry is parametric (`build/geom.py`):
    - hull: one continuous loft of sections (keel, chine lip, side, crown). The sides, chine and crown run on through the step at x = 4.15 m; only the bottom steps up (0.12 m). Keel, chine, plan and sheer lines are smooth curves (no curvature jumps; within ~1 cm rms of the photo profile), so the hull has no dents or waves;
+   - rounded nose (the black nose cap): round in plan (r 0.06 m) with small radii top and bottom (0.02 / 0.03 m). The N8421B photo through the solved camera shows the deck line at full height to the tip and a near-vertical front down to the forefoot; the dome shape is from the owner's LA-250 photos and N1404Y;
    - lofted wing panels, floats, pylon, nacelle, fin, tailplane;
    - a 3-blade 76 in propeller.
 6. **Details** (`build/details.py`):
@@ -27,7 +28,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
    - roof fairing as a round tube with a large open intake (thin lip, 3.5 mm deep), free nose and a full-width lower body dropping into the roof, top line sloping down to the pylon (matched to the N8421B photo within 1 px), pylon window (0.5 mm recess), rounded nacelle intakes and outlets, small N8421B spinner;
    - fin below the deck kept thin (6 % → 12 % thickness from z 0.9 to 1.65 m) so it stays inside the narrow aft hull; the rudder's lower end behind the hull keeps 12 % (printable);
    - fin and rudder outline with the triangular trailing-edge cut-out the elevator runs in (reaching the tailplane at x 8.03 m), rudder hinge line and its large rounded lower corner (N8421B, N8407W and N218L photos);
-   - boxy wing floats (flat top, rounded lower front, vertical rear edge), as on N8407W, N218L and N1402C.
+   - boxy wing floats (flat top, rounded lower front, vertical rear edge), as on N8407W, N218L and N1402C, set back so the rear edge sits just behind the wing trailing edge (three-view plan, N1404Y photo).
 7. **N8421B photo** (`build/photo_livery.py`): camera solved from 9 landmarks; every texel of the port side is ray-cast onto the V2 surface, tested for visibility and coloured from the photo. Stripe edges, lettering positions, side and aft windows, pylon window, roof fairing and the fin/rudder edges are read from that image.
 8. **Print engineering** (`build/build_v2.py`):
    - wing tongues and slots, propeller pin, D-shaped stand pin at the centre of mass;
@@ -43,7 +44,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 | Span | 11.582 m (38 ft) → 160.9 mm | 162.5 mm (11.70 m, +1 %) | **160.9 mm** (11.58 m) |
 | Keel → fin top | 3.19 m, measured on 3 photos (N1402C in flight; N8407W and N218L on their gear) | 46.0 mm = 3.31 m | **44.4 mm = 3.20 m** |
 | Hull bottom | closed planing bottom with a step | two large openings (as in the original file) | **closed**, step, chines; 4 × Ø 2 mm drains |
-| Shape source | — | original V1 mesh, checked by overlays | **new**, measured (IoU 97.01 % vs photo) |
+| Shape source | — | original V1 mesh, checked by overlays | **new**, measured (IoU 97.03 % vs photo) |
 | Details | — | none | engraved doors and control surfaces; flush glazing; raised centre bar, spray and keel strips; roof fairing, pylon window, intakes |
 | Livery | N8421B photo | V1 texture, matched by eye | traced from the photo on the V2 surface (±0.01 m) |
 | Propeller | 3 blades, 76 in = Ø 26.8 mm | Ø 27.0 mm | Ø 26.8 mm; pitch for counter-clockwise rotation seen from behind |
@@ -56,8 +57,8 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 
 | Part | Size X × Y × Z (mm) | Volume | Wall thickness (ray sampling) |
 |---|---|---|---|
-| 01 Fuselage (hull, fin, tailplane, pylon, nacelle) | 119.18 × 44.31 × 44.48 | 15.05 cm³ | median 1.87 mm; < 0.6 mm on 2.6 % (trailing edges, chine lips, intake lip) |
-| 02 / 03 Wing + float | 22.02 × 74.66 × 14.03 | 3.06 cm³ each | median 2.4 mm; < 0.6 mm on 4.6 % (trailing edge) |
+| 01 Fuselage (hull, fin, tailplane, pylon, nacelle) | 119.23 × 44.31 × 44.48 | 15.05 cm³ | median 1.87 mm; < 0.6 mm on 2.6 % (trailing edges, chine lips, intake lip) |
+| 02 / 03 Wing + float | 22.02 × 74.66 × 14.03 | 3.05 cm³ each | median 2.4 mm; < 0.6 mm on 4.6 % (trailing edge) |
 | 04 Propeller (+ 06 spare) | 5.92 × 23.54 × 20.41 | 0.06 cm³ each | blades ≈ 0.72 mm minimum by design (overscale for strength) |
 | 05 Stand | 66.0 × 40.0 × 32.8 | 5.58 cm³ | median 2.2 mm (solid plate) |
 | **Total** | assembled 160.9 × 119.2 × 73.6 mm | **26.9 cm³** | |
@@ -69,7 +70,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 | Fits | PASS | 0.2 mm clearance per side: tongue 7.0 × 4.0 × 1.6 in slot 7.4 × 4.3 × 2.0; pin Ø 1.6 in hole Ø 2.0; D-shaped stand pin |
 | Stability | PASS | stand pin at the centre of mass (x = 54.1 mm); solid base 66 × 40 mm |
 | Scale | PASS | length 119.2 mm and span 160.9 mm = published values at 1:72 |
-| Shape | PASS | IoU 97.01 % with the calibrated side photo, mean edge offset 0.22 mm (model) |
+| Shape | PASS | IoU 97.03 % with the calibrated side photo, mean edge offset 0.21 mm (model) |
 | Axes | PASS | x aft, y starboard, z up (right-handed): left wing, cargo door (starboard) and trim tab (port) on the correct sides in every viewer and slicer |
 | Physical print | NOT VERIFIED | no test print |
 
@@ -77,18 +78,18 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 
 ## 5. Livery and stickers
 - **Source: the N8421B photo itself** (`build/photo_livery.py`, `build/livery.py`). The photo was back-projected onto the V2 surface and the stripe edges read every 0.05 m (±0.01 m full size):
-  - bow chevron: navy tip at the stem, blue tip 0.4 m behind it; upper pair (navy, thin white gap, blue) along the hull; lower pair down to the chine by x 1.4 m and aft until the hull bottom ends it;
+  - bow chevron: navy tip at the stem, blue tip 0.4 m behind it, sharp nested points (tips at x 0.045 / 0.335 / 0.445 / 0.825 m, each read as the visible apex pixel on the N8421B photo and ray-cast onto the hull; a render through the solved camera puts all four on the photo's within 1–3 px); each edge ahead of x 2.6 m is a smoothed curve through its traced points (photo scatter ±0.01 m had made the edges wobble and the blue tips blunt); upper pair (navy, thin white gap, blue) along the hull; lower pair down to the chine by x 1.4 m and aft until the hull bottom ends it;
   - rear: the upper pair runs straight aft under the wing and kicks up at x 6.67 m into one straight band to the fin top; on the fin navy is forward and blue aft, the blue reaching the trailing edge above the tailplane. The kick (seen under the wing) and the fin stripes (seen above it) lie on one line within 0.01 m;
   - nacelle: navy under a thin blue line, rounded turn and straight up over the top; "Lake 250" in a medium serif italic sitting on the blue line;
   - RENEGADE: heavy oblique sans, placed on the visible "GADE".
 - **Hidden on the photo:** registration (behind the wing), starboard side (mirror of port), hull stripes in the wing shadow (straight on both sides, interpolated). The typefaces are close matches, not the original artwork.
 - **Registration:** placed as on N8407W (same scheme): large heavy oblique letters on the rear fuselage below fin and tailplane, 0.29 m tall (4.0 mm on the model), interrupting the rising stripes over the letter height (level cuts 0.035 m below and above the letters, as on N8407W).
 - **Floats:** stripe pair (navy over blue) with a kick up at the rear, as on N8407W.
-- **Black bow strip:** matte black non-skid walkway on the bow deck from the windshield to the stem, with a black cap over the stem face. Seen on N1404Y; the owner confirms it for N8421B (the original photo does not show it clearly). Widths **NOT VERIFIED**. One black sticker per side, meeting on the centreline.
+- **Black bow strip:** matte black non-skid walkway on the bow deck from the windshield to the stem, half-width 0.20 m at the windshield narrowing to 0.04 m (the width of the nose top) at the tip, where it runs into a rounded black cap on the nose face. The cap stops above the forefoot (z 0.44 on the centreline, 0.49 at the nose corners) and does not wrap onto the hull side, so a white edge stays between it and the stripe tips; the forefoot is white. Sources: N1404Y, the owner's LA-250 photos, and the N8421B photo through the solved camera (strip edge behind the tip; the cap faces away from that camera and shows only as a 1–2 px black edge on the nose outline, as in the render). Widths **NOT VERIFIED** beyond ±0.03 m. One black sticker per side, meeting on the centreline.
 - **Clearances.** The livery stays 0.17 mm clear of the hatch outline (the stripes run below the hatch, as on the photo). The cargo door is painted over like the rest of the side.
 - **Flattening.** The stickers are unrolled from the groove-free print surface (LSCM + ARAP), because the film bridges the 0.25 mm panel lines.
 - **Windows.** Glass fills the photo outlines; no engraved line and no raised frame around any glass; the small aft window has a long vertical front edge parallel to the side window, as on the photo. Each glazed area is cut from the 3D surface. The windshield wraps over the roof to the centreline (3.4 % stretch, p95).
-- **Fit check.** The stickers, as cut, mapped back onto the model and compared with the livery: **IoU 99.14 % (left) / 99.13 % (right), mean edge offset 3.2 µm**. Stretch (p95) is ≤ 0.7 % on the cheatlines, ≤ 3.4 % on the windshield and bow strip and 5.4 % on the nacelle; apply the nacelle sticker with gentle heat.
+- **Fit check.** The stickers, as cut, mapped back onto the model and compared with the livery: **IoU 99.13 % (left) / 99.12 % (right), mean edge offset 3.2 µm**. Stretch (p95) is ≤ 0.7 % on the cheatlines, ≤ 3.4 % on the windshield, ≤ 0.2 % on the bow strip and 5.4 % on the nacelle; apply the nacelle sticker with gentle heat.
 - **Sticker list** (L = left, R = right): cheatline front + RENEGADE, cheatline rear (to the registration), fin stripe lower (registration to tailplane) and upper (above the tailplane), registration N8421B (one sticker per side, letters cut individually on one carrier), nacelle "Lake 250", float stripe, black bow strip (deck walkway and stem cap), windshield, side window, aft window.
 
 ## 6. Assembly

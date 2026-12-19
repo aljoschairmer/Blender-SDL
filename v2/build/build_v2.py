@@ -168,7 +168,7 @@ def build(out):
                             floor_y=[[v * S for v in vent_floor[1]], [v * S for v in vent_floor[-1]]]),
             'stand_mm': stand_info,
             'roof_intake_mm': dict(x0=G.ROOF['x0'] * S, depth=G.ROOF['intake_d'] * S, r=G.ROOF['intake_r'] * S, zc=G.ROOF['zc_v'][0] * S),
-            'bow_strip_mm': {k: ([v * S for v in G.BOW_STRIP[k]] if isinstance(G.BOW_STRIP[k], list) else G.BOW_STRIP[k] * S)
+            'bow_strip_mm': {k: ([v * S for v in G.BOW_STRIP[k]] if isinstance(G.BOW_STRIP[k], list) else G.BOW_STRIP[k] * (1 if k == 'deck_k' else S))
                              for k in G.BOW_STRIP}}
     for k, m in parts.items():
         m.export(os.path.join(out, 'N8421B_V2_%s.stl' % k))

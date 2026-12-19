@@ -149,7 +149,7 @@ def float_bands(S):
     wing. Bands 0.035 m, gap 0.02 m (NOT VERIFIED beyond that photo)."""
     from shapely.geometry import LineString
     import geom as G
-    x0, zt, zb = G.float_box(); L = G.FLOAT['L']; zv = zt - 0.06          # visible top: wing lower surface
+    x0, zt, zb = G.float_box(); L = G.FLOAT['L']; zv = G.wing_station(G.FLOAT['y'])[2] - 0.03   # visible top
     zn = zv - 0.27 - 0.0175; xk = x0 + 0.74 * L; k = 1.75
     cl = LineString([(x0 - 0.2, zn), (xk, zn), (xk + (zt + 0.2 - zn) / k, zt + 0.2)])
     side = Polygon(G.float_profile())

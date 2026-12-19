@@ -58,16 +58,27 @@ BOW = json.load(open(_ck)).get('bow_strip_mm') if os.path.exists(_ck) else None
 STD = json.load(open(_ck)).get('stand_mm') if os.path.exists(_ck) else None
 RI = json.load(open(_ck)).get('roof_intake_mm') if os.path.exists(_ck) else None
 def in_bow(x, y, z, n):
-    # black bow strip (geom.BOW_STRIP): top deck from the windshield to the stem, and the stem cap ahead of x_cap
-    if not BOW or x > BOW['x_end'] or z < BOW['z_min']: return False
-    (x0, x1), (h0, h1) = BOW['x'], BOW['hw']; hw = h0 + (h1 - h0) * (x - x0) / (x1 - x0)
-    return abs(y) < hw and (n.z > 0.35 or x < BOW['x_cap'])
+    # black bow strip (geom.BOW_STRIP / bow_strip_mask): deck strip from the windshield to the stem, nose cap ahead of cap_x
+    if not BOW or x > BOW['x_end']: return False
+    bx, bh = BOW['x'], BOW['hw']; hw = bh[-1]
+    for i in range(len(bx) - 1):
+        if x <= bx[i + 1]: hw = bh[i] + (bh[i + 1] - bh[i]) * max(0.0, x - bx[i]) / (bx[i + 1] - bx[i]); break
+    if x < BOW['cap_x']:
+        ay, cy, cz = abs(y), BOW['cap_y'], BOW['cap_z']; zb = cz[-1]
+        for i in range(len(cy) - 1):
+            if ay <= cy[i + 1]: zb = cz[i] + (cz[i + 1] - cz[i]) * max(0.0, ay - cy[i]) / (cy[i + 1] - cy[i]); break
+        if z > zb: return True
+    return abs(y) < hw and n.z > 0.35 and z > BOW['deck_z0'] + BOW['deck_k'] * (x - BOW['cap_x'])
 def bow_bisect(bm):
-    # cut the bow faces exactly on the strip's bounding planes so its edges render straight, not stepped
+    # cut the bow faces exactly on the strip's outline planes (geom.bow_strip_planes) so its edges render clean
     if not BOW: return
-    (x0, x1), (h0, h1) = BOW['x'], BOW['hw']; lim = BOW['x_end'] + 3.0
-    planes = [((x0, sg * h0, 0), (-sg * (h1 - h0), x1 - x0, 0)) for sg in (-1, 1)]       # normal of the edge line (sign is irrelevant)
-    planes += [((0, 0, BOW['z_min']), (0, 0, 1)), ((BOW['x_end'], 0, 0), (1, 0, 0))]
+    bx, bh = BOW['x'], BOW['hw']; lim = BOW['x_end'] + 3.0
+    planes = [((bx[i], sg * bh[i], 0), (-sg * (bh[i + 1] - bh[i]), bx[i + 1] - bx[i], 0))       # side edge segments (normal sign irrelevant)
+              for sg in (-1, 1) for i in range(len(bx) - 1)]
+    cy, cz = BOW['cap_y'], BOW['cap_z']
+    for sg in (-1, 1):
+        planes += [((0, sg * cy[i], cz[i]), (0, -sg * (cz[i + 1] - cz[i]), cy[i + 1] - cy[i])) for i in range(len(cy) - 1)]
+    planes += [((BOW['x_end'], 0, 0), (1, 0, 0)), ((BOW['cap_x'], 0, 0), (1, 0, 0)), ((BOW['cap_x'], 0, BOW['deck_z0']), (-BOW['deck_k'], 0, 1))]
     for co, no in planes:
         fs = [f for f in bm.faces if f.calc_center_median().x < lim]
         geom = list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}) + fs
@@ -146,6 +157,8 @@ V = {'hero_L': ((-4.5, -11.0, 4.0), 'PERSP', 0), 'hero_R': ((-4.5, 11.0, 4.0), '
      'cu_aft_low': ((11.0, -5.2, 0.5), 'PERSP', 0, (6.2, 0, 0.75)), 'cu_wing_low': ((2.2, -5.5, -0.3), 'PERSP', 0, (3.6, 0, 0.55)),
      'cu_under': ((3.0, -6.5, -2.6), 'PERSP', 0, (4.6, 0, 0.45)), 'cu_under_aft': ((9.5, -4.0, -1.5), 'PERSP', 0, (5.8, 0, 0.6)),
      'cu_notch': ((6.6, -3.6, 3.2), 'PERSP', 0, (8.3, 0, 2.6)),
+     'cu_nose_L': ((-1.6, -2.6, 1.2), 'PERSP', 0, (0.55, 0, 0.75)), 'cu_nose_F': ((-3.2, -0.9, 1.1), 'PERSP', 0, (0.3, 0, 0.75)),
+     'cu_nose_R': ((-1.6, 2.6, 1.2), 'PERSP', 0, (0.55, 0, 0.75)),
      # placement guide for the sticker sheet: 135 mm across 1600 px, centred on model x 60, z 23 mm
      'guide_L': ((4.32, -30, 1.656), 'ORTHO', 9.72, (4.32, 0, 1.656)), 'guide_R': ((4.32, 30, 1.656), 'ORTHO', 9.72, (4.32, 0, 1.656))}
 V['exploded'] = ((-5.0, -12.5, 5.5), 'PERSP', 0, (4.3, 0, 0.6))
