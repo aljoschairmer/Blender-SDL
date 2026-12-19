@@ -108,7 +108,7 @@ def bow_strip(m):
     from shapely.ops import unary_union
     c, n = m.triangles_center, m.face_normals; vis = outer_faces(m); res = []
     B = G.BOW_STRIP; hw = np.interp(c[:, 0], np.array(B['x']) * S, np.array(B['hw']) * S)
-    near = vis & (c[:, 0] < (B['x_end'] + 0.05) * S) & (np.abs(c[:, 1]) < hw + 0.05 * S) & (c[:, 2] > (B['cap_z'][0] - 0.05) * S)
+    near = vis & (c[:, 0] < (B['x_end'] + 0.05) * S) & (np.abs(c[:, 1]) < hw + 0.05 * S) & (c[:, 2] > (B['cap_z0'] - 0.05) * S)
     for side, sg in (('L', -1), ('R', 1)):
         sub = m.submesh([np.nonzero(near)[0]], append=True)
         sub = trimesh.intersections.slice_mesh_plane(sub, np.array([0, sg, 0.0]), np.zeros(3), cap=False)   # centreline

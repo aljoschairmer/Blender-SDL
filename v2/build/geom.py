@@ -125,13 +125,14 @@ NB, NL, NS, NC = 10, 3, 8, 18      # points: vee bottom, chine lip, side, crown
 # Rounded nose: the bow ends in a rounded dome (the black nose cap) on the owner's LA-250 photos (front three-quarter
 # and side) and N1404Y, not a flat face with sharp edges. Over the first few cm the sections are pulled in about the
 # dome centre (y 0, z NOSE_ZC) by sqrt(1 - (1 - x / r)^2) (vertical tangent at the tip, C1 into the hull at r), with
-# r = NOSE_RY across (round in plan), NOSE_RT above and NOSE_R below the centre. Small radii in side view because the
-# N8421B photo through the solved camera shows the nose outline nearly vertical: deck line at full height to the tip
-# (z 0.67 at x 0, as top_c) and the front at x -0.02..0.01 down to z 0.38 before the forefoot sweeps back
-# (camera error about 0.01). Radii NOT VERIFIED.
-NOSE_R, NOSE_RY, NOSE_RT, NOSE_ZC = 0.03, 0.06, 0.02, 0.55
+# r = NOSE_RY across (round in plan), NOSE_RT above and NOSE_R below the centre, blended smoothly over
+# +-NOSE_BL around it (a hard switch left a crease across the nose). Small radius on top because the N8421B photo
+# through the solved camera shows the deck line at full height to the tip (z 0.67 at x 0, as top_c); below, the chin
+# under the cap rounds back into the forefoot (owner's LA-250 photos), while staying within the N8421B outline
+# (front at x -0.02..0.01 down to z 0.38, camera error about 0.01). Radii NOT VERIFIED.
+NOSE_R, NOSE_RY, NOSE_RT, NOSE_ZC, NOSE_BL = 0.06, 0.06, 0.02, 0.55, 0.06
 NOSE_L = max(NOSE_R, NOSE_RY, NOSE_RT)
-def _nose_g(x, r): return np.sqrt(max(0.0, 1 - (1 - x / r) ** 2)) if x < r else 1.0
+def _nose_g(x, r): return np.sqrt(np.clip(1 - (1 - np.minimum(x / r, 1.0)) ** 2, 0.0, 1.0))
 
 def section(x, aft=False):
     zk = float(keel_aft(x) if aft else keel_fore(x)); hb = float(half_beam(x)); zt = float(top_c(x))
@@ -154,7 +155,8 @@ def section(x, aft=False):
     full = np.r_[half, (half[-2:0:-1] * [-1, 1])]               # starboard back down (skip duplicates)
     if not aft and x < NOSE_L:                                   # rounded nose
         dz = full[:, 1] - NOSE_ZC
-        full = np.c_[full[:, 0] * _nose_g(x, NOSE_RY), NOSE_ZC + dz * np.where(dz < 0, _nose_g(x, NOSE_R), _nose_g(x, NOSE_RT))]
+        rz = NOSE_R + (NOSE_RT - NOSE_R) * _ss((dz + NOSE_BL) / (2 * NOSE_BL))
+        full = np.c_[full[:, 0] * _nose_g(x, NOSE_RY), NOSE_ZC + dz * _nose_g(x, rz)]
     return np.c_[np.full(len(full), x), full[:, 0], full[:, 1]]
 
 def hull():
@@ -364,30 +366,31 @@ def stab():
 # lies at |y| 0.01-0.06, where a constant 0.12 put it 0.04 m too low on the rounded nose sides): half-width
 # 0.04 + 0.16 (1 - (1 - x / 1.5)^2.2), i.e. 0.04 at the tip, 0.07 at x 0.15, 0.12 at 0.4, 0.20 at the windshield
 # (concave, sampled as straight segments so sticker and render are cut on the same planes).
-# Nose cap (owner's photos of LA-250s in the same style, front three-quarter and side; N8421B photo): it covers the
-# upper, rounded part of the nose face and stops well above the forefoot (on the photos the stripe tip sits about
-# 30 % down the cap, so the cap ends ~0.27 m below the deck: z 0.44 on the centreline), with a rounded lower edge
-# (rising to z 0.49 at the nose corners). It sits on the nose face only (ahead of x 0.012): a render through the
-# solved N8421B photo camera showed a 0.03 m wrap as a black band where the photo has the white rounded nose edge
-# (hull side white from x 0.02 at the stripe-tip height), so white remains between cap and stripe tips (x 0.045).
-# The forefoot below stays white. The deck strip's lower edge matches the photo within 0.02 m (x 0.1-0.4). Shape proportions read on the sister photos: NOT VERIFIED beyond +-0.03 m.
+# Nose cap: enlarged to the owner's photos of LA-250s in the same style (front three-quarter and side) at the
+# owner's request: a black dome over the whole nose front, wider than the strip where the two meet on top. In side
+# view its rear seam is an arc (seam polyline cap_sx / cap_sz): ~0.03 m behind the tip on the deck, furthest aft
+# (0.035) at mid-height, curving forward under the navy chevron tip (x 0.045, z 0.638; on the photos the tip ends
+# just behind the seam, ~30 % down the cap) to its lowest point on the centreline at z 0.41, above the white chin
+# and forefoot. In front view the lower edge therefore comes out rounded. The N8421B photo does not show the cap
+# (the nose front faces away from its camera). Proportions read on the sister photos: NOT VERIFIED beyond +-0.02 m.
+# The deck strip's lower edge matches the N8421B photo within 0.02 m (x 0.1-0.4).
 # Behind the cap the deck strip's lower edge is the plane z = deck_z0 + deck_k (x - cap_x) (the rounded nose top
 # would otherwise give a ragged edge there); further aft the side planes govern.
 # All edges are plane cuts (bow_strip_planes) so print sticker and render follow the same exact outline.
 BOW_STRIP = dict(x=[0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.55, 0.7, 0.9, 1.1, 1.3, 1.5],
-                 hw=[0.04, 0.0515, 0.0625, 0.0731, 0.0832, 0.1021, 0.1191, 0.1414, 0.1599, 0.1787, 0.1913, 0.1981, 0.2], x_end=1.50, cap_x=0.012, deck_z0=0.66, deck_k=0.2,
-                 cap_y=[0.0, 0.03, 0.06, 0.09, 0.12], cap_z=[0.44, 0.444, 0.457, 0.48, 0.51])
+                 hw=[0.04, 0.0515, 0.0625, 0.0731, 0.0832, 0.1021, 0.1191, 0.1414, 0.1599, 0.1787, 0.1913, 0.1981, 0.2], x_end=1.50, cap_x=0.024, deck_z0=0.66, deck_k=0.2,
+                 cap_sz=[0.54, 0.555, 0.565, 0.58, 0.60, 0.64, 0.70, 0.80], cap_sx=[0.0, 0.022, 0.03, 0.034, 0.035, 0.03, 0.024, 0.024], cap_z0=0.562, cap_k=0.3)
 
-def _cap_z(y, s=1.0):
-    B = BOW_STRIP; return np.interp(np.abs(y), np.array(B['cap_y']) * s, np.array(B['cap_z']) * s)
+def _cap_seam(z, s=1.0):
+    B = BOW_STRIP; return np.interp(z, np.array(B['cap_sz']) * s, np.array(B['cap_sx']) * s)
 
 def bow_strip_mask(c, n, s=1.0):
     """faces (centres c, normals n; lengths in m * s) that carry the black bow strip: the deck strip (inside the
-    side planes, upward-facing) and the nose cap (ahead of cap_x, above the rounded lower edge)."""
+    side planes, upward-facing) and the nose cap (ahead of its side-view seam, above its lowest point)."""
     B = BOW_STRIP; hw = np.interp(c[:, 0], np.array(B['x']) * s, np.array(B['hw']) * s)
     deck = ((c[:, 0] < B['x_end'] * s) & (np.abs(c[:, 1]) < hw) & (n[:, 2] > 0.35)
             & (c[:, 2] > (B['deck_z0'] + B['deck_k'] * (c[:, 0] / s - B['cap_x'])) * s))
-    cap = (c[:, 0] < B['cap_x'] * s) & (c[:, 2] > _cap_z(c[:, 1], s))
+    cap = (c[:, 0] < _cap_seam(c[:, 2], s)) & (c[:, 2] > (B['cap_z0'] - B['cap_k'] * c[:, 0] / s) * s)
     return deck | cap
 
 def bow_strip_planes(s=1.0):
@@ -398,10 +401,10 @@ def bow_strip_planes(s=1.0):
         for x0, x1, h0, h1 in zip(B['x'][:-1], B['x'][1:], B['hw'][:-1], B['hw'][1:]):     # side edge segments
             d = np.array([x1 - x0, sg * (h1 - h0), 0.0]); nrm = np.array([d[1], -d[0], 0.0])
             out.append((np.array([x0, sg * h0, 0.0]) * s, nrm / np.linalg.norm(nrm)))
-        for (ya, za), (yb, zb) in zip(zip(B['cap_y'][:-1], B['cap_z'][:-1]), zip(B['cap_y'][1:], B['cap_z'][1:])):
-            nrm = np.array([0.0, -sg * (zb - za), yb - ya])                       # plane through the lower-edge segment
-            out.append((np.array([0.0, sg * ya, za]) * s, nrm / np.linalg.norm(nrm)))
-    out += [(np.array([B['x_end'], 0, 0]) * s, np.array([1.0, 0, 0])), (np.array([B['cap_x'], 0, 0]) * s, np.array([1.0, 0, 0])),
+    for (xa, za), (xb, zb) in zip(zip(B['cap_sx'][:-1], B['cap_sz'][:-1]), zip(B['cap_sx'][1:], B['cap_sz'][1:])):
+        nrm = np.array([zb - za, 0.0, -(xb - xa)])                                # plane through the cap seam segment
+        out.append((np.array([xa, 0.0, za]) * s, nrm / np.linalg.norm(nrm)))
+    out += [(np.array([B['x_end'], 0, 0]) * s, np.array([1.0, 0, 0])), (np.array([0, 0, B['cap_z0']]) * s, np.array([B['cap_k'], 0, 1.0]) / np.hypot(B['cap_k'], 1.0)),
             (np.array([B['cap_x'], 0, B['deck_z0']]) * s, np.array([-B['deck_k'], 0, 1.0]) / np.hypot(B['deck_k'], 1.0))]
     return out
 

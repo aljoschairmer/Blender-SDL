@@ -58,16 +58,17 @@ BOW = json.load(open(_ck)).get('bow_strip_mm') if os.path.exists(_ck) else None
 STD = json.load(open(_ck)).get('stand_mm') if os.path.exists(_ck) else None
 RI = json.load(open(_ck)).get('roof_intake_mm') if os.path.exists(_ck) else None
 def in_bow(x, y, z, n):
-    # black bow strip (geom.BOW_STRIP / bow_strip_mask): deck strip from the windshield to the stem, nose cap ahead of cap_x
+    # black bow strip (geom.BOW_STRIP / bow_strip_mask): deck strip from the windshield to the stem, nose cap ahead of its seam
     if not BOW or x > BOW['x_end']: return False
     bx, bh = BOW['x'], BOW['hw']; hw = bh[-1]
     for i in range(len(bx) - 1):
         if x <= bx[i + 1]: hw = bh[i] + (bh[i + 1] - bh[i]) * max(0.0, x - bx[i]) / (bx[i + 1] - bx[i]); break
-    if x < BOW['cap_x']:
-        ay, cy, cz = abs(y), BOW['cap_y'], BOW['cap_z']; zb = cz[-1]
-        for i in range(len(cy) - 1):
-            if ay <= cy[i + 1]: zb = cz[i] + (cz[i + 1] - cz[i]) * max(0.0, ay - cy[i]) / (cy[i + 1] - cy[i]); break
-        if z > zb: return True
+    sx, sz = BOW['cap_sx'], BOW['cap_sz']
+    if z > BOW['cap_z0'] - BOW['cap_k'] * x:                 # nose cap: above the chine, ahead of the side-view seam
+        xs = sx[-1]
+        for i in range(len(sz) - 1):
+            if z <= sz[i + 1]: xs = sx[i] + (sx[i + 1] - sx[i]) * (z - sz[i]) / (sz[i + 1] - sz[i]); break
+        if x < xs: return True
     return abs(y) < hw and n.z > 0.35 and z > BOW['deck_z0'] + BOW['deck_k'] * (x - BOW['cap_x'])
 def bow_bisect(bm):
     # cut the bow faces exactly on the strip's outline planes (geom.bow_strip_planes) so its edges render clean
@@ -75,10 +76,9 @@ def bow_bisect(bm):
     bx, bh = BOW['x'], BOW['hw']; lim = BOW['x_end'] + 3.0
     planes = [((bx[i], sg * bh[i], 0), (-sg * (bh[i + 1] - bh[i]), bx[i + 1] - bx[i], 0))       # side edge segments (normal sign irrelevant)
               for sg in (-1, 1) for i in range(len(bx) - 1)]
-    cy, cz = BOW['cap_y'], BOW['cap_z']
-    for sg in (-1, 1):
-        planes += [((0, sg * cy[i], cz[i]), (0, -sg * (cz[i + 1] - cz[i]), cy[i + 1] - cy[i])) for i in range(len(cy) - 1)]
-    planes += [((BOW['x_end'], 0, 0), (1, 0, 0)), ((BOW['cap_x'], 0, 0), (1, 0, 0)), ((BOW['cap_x'], 0, BOW['deck_z0']), (-BOW['deck_k'], 0, 1))]
+    sx, sz = BOW['cap_sx'], BOW['cap_sz']
+    planes += [((sx[i], 0, sz[i]), (sz[i + 1] - sz[i], 0, -(sx[i + 1] - sx[i]))) for i in range(len(sx) - 1)]   # cap seam
+    planes += [((BOW['x_end'], 0, 0), (1, 0, 0)), ((0, 0, BOW['cap_z0']), (BOW['cap_k'], 0, 1)), ((BOW['cap_x'], 0, BOW['deck_z0']), (-BOW['deck_k'], 0, 1))]
     for co, no in planes:
         fs = [f for f in bm.faces if f.calc_center_median().x < lim]
         geom = list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}) + fs
@@ -126,7 +126,9 @@ for k, part in parts.items():
     bpy.ops.wm.stl_import(filepath=os.path.join(sdir, 'N8421B_V2_%s.stl' % k))
     o = bpy.context.selected_objects[0]; o.name = k; classify(o, part)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35)); o.scale = (0.072,) * 3; o.select_set(False)
+    # fuselage: 60 deg, because the chine crease fades out towards the stem (95 deg at x 0.6, 36 at 0.15, 20 at 0.02);
+    # with 35 deg it flickered between sharp and smooth around x 0.1-0.2 and rendered as a ragged band under the cap
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(60 if part == 'fus' else 35)); o.scale = (0.072,) * 3; o.select_set(False)
 
 if DEC:
     import numpy as np
