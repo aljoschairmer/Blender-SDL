@@ -206,12 +206,12 @@ FLOAT = dict(y=3.62, L=0.88, H=0.76, W=0.30, a=0.30, b=0.55, drop=0.03, nose=0.1
 
 def float_box():
     le, ch, zle, t = wing_station(FLOAT['y'])
-    # Fore-aft position: the float's rear edge sits just ahead of the wing trailing edge (0.02 m), so nothing sticks
-    # out behind the wing (owner; N1404Y rear-quarter photo: rear top corner right under the TE; the three-view plan
-    # shows it ~0.04 m behind, which the owner found too far aft). V2 first had the float start at the wing LE,
-    # 0.4 m too far forward (owner). The flat top is buried in the wing (lower surface
-    # ~ zle - 0.067 there, at the TE ~ zle - 0.06); the bottom stays where it was (zle + 0.03 - H).
-    x0 = le + ch - 0.02 - FLOAT['L']; zt = zle - 0.06
+    # Fore-aft position from the sister-ship photos (owner asked for it further forward): on the calibrated N1402C
+    # side photo the float top meets the wing ~0.05-0.10 m behind the leading edge and ends ~0.1-0.3 m ahead of the
+    # trailing edge (N8407W and N218L agree). So the float starts 0.10 m behind the LE and ends 0.25 m ahead of the TE.
+    # Earlier: start at the LE (too far forward, owner), rear edge at/behind the TE (too far aft, owner). The flat top is
+    # buried in the wing (lower surface zle - 0.04 .. - 0.06 there, higher outboard); the bottom stays where it was (zle + 0.03 - H).
+    x0 = le + 0.10; zt = zle - 0.02
     return x0, zt, zle + 0.03 - FLOAT['H']
 
 def float_bottom(x):
