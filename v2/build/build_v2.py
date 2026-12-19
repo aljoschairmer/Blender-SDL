@@ -142,16 +142,9 @@ def build(out):
     zk = float(loc[0, 2])
     R_PIN, FLAT, DEPTH = 1.7, 0.45, 5.0
     socket = d_shape(R_PIN + CL, FLAT, DEPTH + 0.3 + 2.0, [xs, 0, zk - 2.0])
-    # hollow fore- and afterbody (1.6 mm walls), clear of wing slots, pylon root and stand socket;
-    # each cavity drains through two 2.0 mm holes on the keel line
-    WALL = 1.6 / S
-    cav = [mm(G.hull_cavity(0.75, 3.25, WALL, z_max=1.30)), mm(G.hull_cavity(4.70, 6.70, WALL, z_max=1.25))]
-    drains = []
-    for xd in (1.00, 3.05, 4.85, 6.55):
-        x_ = xd * S; o = np.array([[x_, 0, -20.0]])
-        l, _, _ = fus.ray.intersects_location(o, [[0, 0, 1]], multiple_hits=False)
-        drains.append(cyl(1.0, 6.0, [x_, 0, float(l[0, 2]) + 1.0], 'z'))
-    fus = G.diff(fus, slots + [hole, socket] + cav + drains)
+    # The fuselage is printed SOLID (owner): cavities trapped liquid resin that bled out after curing and acted as
+    # suction cups that made the first print fail. No hollowing, no drain holes.
+    fus = G.diff(fus, slots + [hole, socket])
 
     # ---- stand (after the V1 stand, improved): solid oval plate, swept blade post with a filleted foot,
     # raised name plate at the front (reads from the front), chamfered top edge

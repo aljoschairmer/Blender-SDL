@@ -32,7 +32,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 7. **N8421B photo** (`build/photo_livery.py`): camera solved from 9 landmarks; every texel of the port side is ray-cast onto the V2 surface, tested for visibility and coloured from the photo. Stripe edges, lettering positions, side and aft windows, pylon window, roof fairing and the fin/rudder edges are read from that image.
 8. **Print engineering** (`build/build_v2.py`):
    - wing tongues and slots, propeller pin, D-shaped stand pin at the centre of mass;
-   - hollow hull (1.6 mm wall) with 4 drain holes;
+   - all parts solid, hull included (owner: cavities trapped resin and acted as suction cups on the first print);
    - stand after the V1 design: solid oval plate, swept blade post, raised name plate (N8421B / LAKE LA-250);
    - spare propeller.
 
@@ -43,7 +43,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 | Length | 8.585 m (AOPA) → 119.2 mm | 119.95 mm (8.64 m) | **119.2 mm** (8.58 m) |
 | Span | 11.582 m (38 ft) → 160.9 mm | 162.5 mm (11.70 m, +1 %) | **160.9 mm** (11.58 m) |
 | Keel → fin top | 3.19 m, measured on 3 photos (N1402C in flight; N8407W and N218L on their gear) | 46.0 mm = 3.31 m | **44.4 mm = 3.20 m** |
-| Hull bottom | closed planing bottom with a step | two large openings (as in the original file) | **closed**, step, chines; 4 × Ø 2 mm drains |
+| Hull bottom | closed planing bottom with a step | two large openings (as in the original file) | **closed**, step, chines; solid |
 | Shape source | — | original V1 mesh, checked by overlays | **new**, measured (IoU 97.00 % vs photo) |
 | Details | — | none | engraved doors and control surfaces; flush glazing; raised centre bar, spray and keel strips; roof fairing, pylon window, intakes |
 | Livery | N8421B photo | V1 texture, matched by eye | traced from the photo on the V2 surface (±0.01 m) |
@@ -57,7 +57,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 
 | Part | Size X × Y × Z (mm) | Volume | Wall thickness (ray sampling) |
 |---|---|---|---|
-| 01 Fuselage (hull, fin, tailplane, pylon, nacelle) | 119.23 × 44.31 × 44.48 | 15.05 cm³ | median 1.87 mm; < 0.6 mm on 2.6 % (trailing edges, chine lips, intake lip) |
+| 01 Fuselage (hull, fin, tailplane, pylon, nacelle) | 119.23 × 44.31 × 44.48 | 21.18 cm³ (solid) | median 1.87 mm; < 0.6 mm on 2.6 % (trailing edges, chine lips, intake lip) |
 | 02 / 03 Wing + float | 22.02 × 74.66 × 14.03 | 3.05 cm³ each | median 2.4 mm; < 0.6 mm on 4.6 % (trailing edge) |
 | 04 Propeller (+ 06 spare) | 9.88 × 23.46 × 20.58 | 0.11 cm³ each | blades ≈ 0.72 mm minimum by design (overscale for strength) |
 | 05 Stand | 66.0 × 40.0 × 32.8 | 5.58 cm³ | median 2.2 mm (solid plate) |
@@ -66,7 +66,7 @@ Date: 18 Dec 2026 · Blender 4.3.2 · Python (trimesh, manifold3d, shapely, scip
 | Check | Result | Evidence |
 |---|---|---|
 | Watertight, one solid per part | PASS | trimesh: 6/6 watertight, 1 body each (`build/build_v2.py` → `checks.json`) |
-| Sealed voids | PASS | 2 hull cavities, each open through 2 drain holes on the keel (x = 13.9 / 42.4 and 67.4 / 91.0 mm) |
+| Sealed voids | PASS | none: all parts solid (no cavities, no drain holes) |
 | Fits | PASS | 0.2 mm clearance per side: tongue 7.0 × 4.0 × 1.6 in slot 7.4 × 4.3 × 2.0; pin Ø 1.6 in hole Ø 2.0; D-shaped stand pin |
 | Stability | PASS | stand pin at the centre of mass (x = 54.1 mm); solid base 66 × 40 mm |
 | Scale | PASS | length 119.2 mm and span 160.9 mm = published values at 1:72 |

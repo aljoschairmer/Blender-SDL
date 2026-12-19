@@ -25,10 +25,9 @@ DEUTSCH
 - Material: zaehes, nicht sproedes Standardharz (z. B. ABS-like / "Tough"), Farbe WEISS oder hellgrau, matt.
   Alternative: Standardharz grau.
 - Massstab 1:72, STL in Millimetern, 100 %, nicht skalieren. 6 Dateien im Ordner STL_PRINT_THESE, je 1 Stueck.
-- Ausrichtung, Stuetzen, Slicing und Belichtung bitte durch Sie. Keine Fuellung/zusaetzliche Aushoehlung.
-- Rumpf (01) ist innen hohl (Wand 1,6 mm, zwei Kammern: Bug/Kabine und Heck). Vier Ablaufloecher Durchmesser 2,0 mm
-  liegen auf der Kiellinie bei x = 13,9 / 42,4 / 67,4 / 91,0 mm (x ab Bugspitze): bitte offen lassen, innen
-  gruendlich spuelen, trocknen und vollstaendig nachhaerten. Fluegel, Propeller und Staender sind massiv.
+- Ausrichtung, Stuetzen, Slicing und Belichtung bitte durch Sie.
+- Alle Teile sind MASSIV (keine Hohlraeume, keine Ablaufloecher). Bitte NICHT aushoehlen. Gruendlich spuelen,
+  trocknen und vollstaendig nachhaerten.
 - Gravierte Linien (Tueren, Fenster, Ruder): 0,25 mm breit, 0,15 mm tief. Bitte nicht zuspachteln.
 - Stuetzen moeglichst NICHT an: Kabinenfenstern, Rumpfseiten, Oberseiten der Tragflaechen, Leitwerk, Schrift am
   Sockel und an Passflaechen (Fluegelzungen, Propellerstift, Staenderstift).
@@ -47,10 +46,9 @@ ENGLISH
 - Material: tough, non-brittle standard resin (e.g. ABS-like / "tough"), WHITE or light grey, matte.
   Fallback: standard grey resin.
 - Scale 1:72, STL in millimetres, 100 %, do not rescale. 6 files in folder STL_PRINT_THESE, 1 of each.
-- Orientation, supports, slicing and exposure are left to you. Do not add infill or extra hollowing.
-- Fuselage (01) is hollow inside (1.6 mm wall, two chambers: bow/cabin and rear). Four 2.0 mm drain holes on
-  the keel line at x = 13.9 / 42.4 / 67.4 / 91.0 mm (x from the nose tip): keep open, flush inside thoroughly,
-  dry and fully post-cure. Wings, propeller and stand are solid.
+- Orientation, supports, slicing and exposure are left to you.
+- All parts are SOLID (no cavities, no drain holes). Please do NOT hollow them. Wash thoroughly, dry and fully
+  post-cure.
 - Engraved lines (nose gear door, control surfaces): 0.25 mm wide, 0.15 mm deep. Please do not fill.
 - Avoid supports on: cabin windows, fuselage sides, wing upper surfaces, tail, lettering on the base and on
   mating surfaces (wing tongues, propeller pin, stand pin).

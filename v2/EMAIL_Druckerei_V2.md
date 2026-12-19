@@ -12,7 +12,7 @@ Die druckfertigen STL-Dateien (6 Teile, je 1 Stück, inkl. Ersatzpropeller) sowi
 
 - Material: zähes Resin (z. B. ABS-like), bevorzugt weiß, matt
 - Ausrichtung, Stützen und Slicing bitte durch Sie
-- Der Rumpf ist innen hohl und hat 4 kleine Ablauflöcher (Ø 2 mm) am Kiel: bitte offen lassen und innen gut spülen
+- Alle Teile sind massiv (keine Hohlräume): bitte nicht aushöhlen
 - Bitte waschen, vollständig aushärten und Stützen vorsichtig entfernen; Propeller und Flügelkanten sind empfindlich
 - Ich baue selbst zusammen und bringe die Lackierung als Aufkleber an
 
